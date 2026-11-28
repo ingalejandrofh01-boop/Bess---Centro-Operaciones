@@ -13222,16 +13222,24 @@ window.cklMoveZone = function(grupo, zone){
 window.cklAddEarlyFromSelect = function(sel){ if(sel && sel.value){ window.cklMoveZone(sel.value, 'cancun'); } };
 
 function cklAllSiteRows(){
-  /* Una fila por cada BESS individual (ej. T4 B1, T4 B2, T4 B3) de todos los grupos del manual */
+  /* Una fila por cada BESS individual (ej. T4 B1, T4 B2, T4 B3) de todos los grupos del manual.
+     Orden = HORA DE ENTRADA real (desfase de medidor + zona horaria + temporada): primero
+     los que entran antes (Cancún y Park de allá), luego el resto por oleadas. */
   var rows = [];
   cerebroAll().forEach(function(s){
     if(window._sitioExcluido && window._sitioExcluido(s)) return;
     var zone = window._cerebroZoneOf(s);
+    var entryMin = 99999;
+    try{ var v = window.ventanaParaSitio(s); if(v && v.sBrowser!=null) entryMin = v.sBrowser; }catch(e){}
     (s.bess&&s.bess.length ? s.bess : [{nombre:s.grupo}]).forEach(function(b){
-      rows.push({siteId:s.id+'::'+b.nombre, label:b.nombre, grupo:s.grupo, ciudad:s.ciudad||'', prioridad:s.prioridad||99, zone:zone});
+      rows.push({siteId:s.id+'::'+b.nombre, label:b.nombre, grupo:s.grupo, ciudad:s.ciudad||'', prioridad:s.prioridad||99, zone:zone, entryMin:entryMin});
     });
   });
-  return rows.sort(function(a,b){return a.prioridad-b.prioridad;});
+  return rows.sort(function(a,b){
+    if(a.entryMin!==b.entryMin) return a.entryMin-b.entryMin;            /* 1) por hora de entrada */
+    if(a.prioridad!==b.prioridad) return a.prioridad-b.prioridad;        /* 2) prioridad del manual */
+    return String(a.grupo).localeCompare(String(b.grupo),'es');          /* 3) alfabético */
+  });
 }
 
 window.cklLoad = async function(){
