@@ -5505,7 +5505,7 @@ window._todayLocalStr = function(d){
 /* ── Detección de version nueva — independiente del Service Worker ── */
 (function(){
   /* Solo registrar version — sin auto-recarga (causaba loop infinito en móvil) */
-  var APP_VERSION = '1796083474';
+  var APP_VERSION = '1796088397';
   try { localStorage.setItem('bess_app_version', APP_VERSION); } catch(e){}
 
   /* Aviso de "hay una versión nueva" — problema real observado: en una
@@ -34033,6 +34033,7 @@ window._mbInit = function(){
   /* Cada vez que se abre la página se vuelve a sincronizar con la nube — así se ven de inmediato
      los cambios que haya hecho cualquier otra persona (multiplicador, código, lecturas, etc.) */
   window._mbSyncCloud(true);
+  try{ _mbStartRealtime(); }catch(e){}   /* v136: escucha en vivo — todos ven lo mismo sin recargar */
   /* Evita que el scroll quede "atorado" a mitad de página al volver a esta pestaña — causa visual de secciones encimadas */
   var scrollBox = document.querySelector('#page-medidor .page-scroll') || document.getElementById('page-medidor');
   if(scrollBox) scrollBox.scrollTop = 0;
@@ -35619,12 +35620,9 @@ async function _mbSyncRun(kind){
   }
 }
 /* ── bajar y FUSIONAR (no reemplazar) ── */
-function _mbPullMerge(cb){
-  if(!_mbSyncReady()){ if(cb) cb(false); return; }
-  var FS = window._fbFS, DB = window._fbDB;
-  /* lo que se cambió aquí antes de bajar se marca primero (para no perderlo en la fusión) */
-  ['list','leg','cfg'].forEach(function(k){ if(_mbStampChanges(k)){ MB_SYNC.dirty[k] = true; } });
-  FS.getDocs(FS.collection(DB,'medidor_bess')).then(function(snap){
+function _mbIngestSnap(snap){
+    /* lo que se cambió aquí antes de bajar se marca primero (para no perderlo en la fusión) */
+    ['list','leg','cfg'].forEach(function(k){ if(_mbStampChanges(k)){ MB_SYNC.dirty[k] = true; } });
     var cList = [], cTombs = {}, cLeg = [], cLegT = {}, cCfg = null, oldList = null, oldLeg = null;
     snap.forEach(function(d){
       var id = d.id, v = d.data() || {};
@@ -35662,8 +35660,28 @@ function _mbPullMerge(cb){
     if(MB_SYNC.dirty.leg || (!snap.docs.some(function(d){ return d.id === 'legado2'; }) && MB_LEG_LIST.length)) _mbSyncQueue('leg', 300);
     if(MB_SYNC.dirty.cfg) _mbSyncQueue('cfg', 400);
     _mbSyncIndicator();
+}
+function _mbPullMerge(cb){
+  if(!_mbSyncReady()){ if(cb) cb(false); return; }
+  var FS = window._fbFS, DB = window._fbDB;
+  FS.getDocs(FS.collection(DB,'medidor_bess')).then(function(snap){
+    try{ _mbIngestSnap(snap); }catch(e){ console.warn('[Medidor BESS] merge:', e&&e.message); }
     if(cb) cb(true);
   }).catch(function(e){ console.warn('[Medidor BESS] no se pudo bajar de la nube:', e && e.message); if(cb) cb(false); });
+}
+/* v136 — sincronización EN TIEMPO REAL: todos ven lo que cualquiera guarda en segundos (sin recargar ni esperar 3 min) */
+function _mbStartRealtime(){
+  if(window._mbRealtimeOn) return;
+  if(!_mbSyncReady()){ setTimeout(_mbStartRealtime, 3000); return; }
+  var FS = window._fbFS, DB = window._fbDB;
+  if(!FS || !FS.onSnapshot || !FS.collection){ return; }
+  try{
+    window._mbRealtimeUnsub = FS.onSnapshot(FS.collection(DB,'medidor_bess'), function(snap){
+      try{ _mbIngestSnap(snap); }catch(e){ console.warn('[Medidor BESS] tiempo real (merge):', e&&e.message); }
+    }, function(err){ window._mbRealtimeOn=false; console.warn('[Medidor BESS] tiempo real interrumpido:', err&&err.message); setTimeout(_mbStartRealtime, 15000); });
+    window._mbRealtimeOn = true;
+    console.log('[Medidor BESS] sincronización en tiempo real ACTIVADA');
+  }catch(e){ setTimeout(_mbStartRealtime, 15000); }
 }
 /* revisa la nube cada 3 min mientras la pestaña esté visible (para ver lo que capturan los demás) */
 setInterval(function(){ if(document.visibilityState === 'visible' && window._mbLoaded) _mbPullMerge(); }, 180000);
