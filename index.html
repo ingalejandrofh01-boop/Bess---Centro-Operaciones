@@ -5505,7 +5505,7 @@ window._todayLocalStr = function(d){
 /* ── Detección de version nueva — independiente del Service Worker ── */
 (function(){
   /* Solo registrar version — sin auto-recarga (causaba loop infinito en móvil) */
-  var APP_VERSION = '1795733265';
+  var APP_VERSION = '1795835882';
   try { localStorage.setItem('bess_app_version', APP_VERSION); } catch(e){}
 
   /* Aviso de "hay una versión nueva" — problema real observado: en una
@@ -13187,18 +13187,18 @@ window._cklData = {}; /* siteId -> {status, comment} */
    Zihuatanejo, Plastiexports 1) y el "2º reporte" (resto de sitios).
    La elección se comparte con todo el equipo (live_status/cerebro_zonas).
    ══════════════════════════════════════════════════════════════════════ */
-var CKL_EARLY_DEFAULT = ['zacatecas','torreon','zihuatanejo','plastiexports 1'];
+var CKL_EARLY_DEFAULT = []; /* 1er reporte = SOLO Cancún; los de inicio temprano (Plasti, Zihuatanejo…) van al 2º reporte, ordenados por hora de entrada */
 window._cklZoneOverride = (function(){ try{ return JSON.parse(localStorage.getItem('bess:ckl_zonas:v1')||'{}')||{}; }catch(e){ return {}; } })();
 function _cklKey(grupo){ return String(grupo||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim(); }
 window._cerebroZoneOf = function(s){
   var k = _cklKey(s && s.grupo);
   var ov = window._cklZoneOverride[k];
-  if(ov==='cancun' || ov==='resto') return ov;
-  try{ if(window._sitioRegion && window._sitioRegion(s)==='Cancún') return 'cancun'; }catch(e){}
+  var isCancun = false;   /* 1er reporte = SOLO Cancún */
+  try{ if(window._sitioRegion && window._sitioRegion(s)==='Cancún') isCancun = true; }catch(e){}
   var ciudadNorm = (s.ciudad||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-  if(ciudadNorm==='cancun'||ciudadNorm==='cozumel') return 'cancun';
-  if(CKL_EARLY_DEFAULT.indexOf(k)>=0) return 'cancun';
-  return 'resto';
+  if(ciudadNorm==='cancun'||ciudadNorm==='cozumel') isCancun = true;
+  if(isCancun && ov==='resto') return 'resto';   /* permite sacar manualmente un Cancún al 2º reporte */
+  return isCancun ? 'cancun' : 'resto';           /* nunca se fuerza un no-Cancún al 1er reporte (ignora overrides viejos) */
 };
 function _cklZonesPersist(){
   try{ localStorage.setItem('bess:ckl_zonas:v1', JSON.stringify(window._cklZoneOverride)); }catch(e){}
@@ -13277,8 +13277,8 @@ function cklRender(){
     var isAnomaly = d.status && d.status!=='ok';
     var gq = esc(r.grupo).replace(/'/g,"\\'");
     var moveBtn = r.zone==='cancun'
-      ? '<button class="ckr-mini" title="Pasar este sitio al 2º reporte (resto de sitios)" onclick="cklMoveZone(\''+gq+'\',\'resto\')">⇣ 2º reporte</button>'
-      : '<button class="ckr-mini" title="Agregar este sitio al 1er reporte (Cancún + inicio temprano)" onclick="cklMoveZone(\''+gq+'\',\'cancun\')">⇡ 1er reporte</button>';
+      ? '<button class="ckr-mini" title="Pasar este sitio al 2º reporte" onclick="cklMoveZone(\''+gq+'\',\'resto\')">⇣ 2º reporte</button>'
+      : '';
     var stCol = d.status ? ((CKL_STATUS.find(function(s){return s.v===d.status;})||{}).c||'#94a3b8') : '#cbd5e1';
     return '<div class="ckr'+(d.status?' done':'')+'" style="--sc:'+stCol+'">'
       +'<div class="ckr-site"><b>'+esc(r.label)+'</b><span>'+esc(r.grupo!==r.label?r.grupo:(r.ciudad||''))+'</span></div>'
@@ -13293,15 +13293,15 @@ function cklRender(){
     var ok = list.filter(function(r){ return (window._cklData[r.siteId]||{}).status==='ok'; }).length;
     var inc = marked - ok, pct = list.length ? Math.round(marked/list.length*100) : 0;
     var extra = '';
-    if(zone==='cancun'){
+    if(false){ /* 1er reporte = SOLO Cancún: ya no se agregan otros sitios a mano */
       var groupsResto = {}; rows.forEach(function(r){ if(r.zone==='resto') groupsResto[r.grupo]=1; });
       var early = {}; list.forEach(function(r){ if(!/^cancun|^cozumel/.test(String(r.ciudad||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''))) early[r.grupo]=1; });
       extra = '<select class="ckz-add" onchange="cklAddEarlyFromSelect(this)"><option value="">＋ Agregar sitio que inicia a esta hora…</option>'
         + Object.keys(groupsResto).sort(function(a,b){return a.localeCompare(b,'es');}).map(function(g){ return '<option value="'+esc(g)+'">'+esc(g)+'</option>'; }).join('')+'</select>'
         + (Object.keys(early).length ? '<div class="ckz-early">Inicio temprano incluido: '+Object.keys(early).map(function(g){ return '<span>'+esc(g)+'</span>'; }).join('')+'</div>' : '');
     }
-    return '<div class="ckz-hd '+zone+'"><div class="ckz-t">'+(zone==='cancun'?'🌴 1er REPORTE · CANCÚN / COZUMEL + INICIO TEMPRANO':'🏭 2º REPORTE · RESTO DE SITIOS')
-      +'<small>'+(zone==='cancun'?'entran primero (desfase horario) — agrega aquí los que inician a la misma hora':'hora punta CDMX')+'</small></div>'
+    return '<div class="ckz-hd '+zone+'"><div class="ckz-t">'+(zone==='cancun'?'🌴 1er REPORTE · CANCÚN / COZUMEL':'🏭 2º REPORTE · RESTO DE SITIOS')
+      +'<small>'+(zone==='cancun'?'solo Cancún — entran primero por su zona horaria':'por hora de entrada (desfase + temporada)')+'</small></div>'
       +'<div class="ckz-stats"><span>'+marked+'/'+list.length+' marcados</span><span class="ok">✅ '+ok+'</span>'+(inc?'<span class="bad">⚠ '+inc+'</span>':'')+'</div>'
       +'<div class="ckz-bar"><i style="width:'+pct+'%"></i></div>'+extra+'</div>';
   }
