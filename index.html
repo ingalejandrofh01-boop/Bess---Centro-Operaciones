@@ -5505,7 +5505,7 @@ window._todayLocalStr = function(d){
 /* ── Detección de version nueva — independiente del Service Worker ── */
 (function(){
   /* Solo registrar version — sin auto-recarga (causaba loop infinito en móvil) */
-  var APP_VERSION = '1796088397';
+  var APP_VERSION = '1796091038';
   try { localStorage.setItem('bess_app_version', APP_VERSION); } catch(e){}
 
   /* Aviso de "hay una versión nueva" — problema real observado: en una
@@ -35649,6 +35649,22 @@ function _mbIngestSnap(snap){
     MB_LEG_LIST = _mbMergeRecs(MB_LEG_LIST, cLeg, MB_SYNC.tombs.leg);
     if(cCfg && typeof cCfg === 'object') MB_CONFIG = _mbMergeCfg(MB_CONFIG, cCfg);
     try{ _mbMigrateConfig(); _mbPurgeGhostSites(); }catch(e){}
+    /* v136: los sitios agregados a mano en OTRA compu llegan por el catálogo (MB_CONFIG sí sincroniza);
+       se reconstruye la lista de "extras" para que esos sitios (Tugal, DESA, etc.) aparezcan para TODOS
+       en el formulario de medidores, no solo en el equipo donde se crearon. */
+    try{
+      var _seedNorm = {}; Object.keys(MB_CONFIG_SEED).forEach(function(sk){ _seedNorm[_mbNorm(_mbCanonicalSite(sk))]=1; });
+      var _extraNorm = {}; MB_EXTRA_SITES.forEach(function(e){ _extraNorm[_mbNorm(_mbCanonicalSite(e))]=1; });
+      var _addedExtra = false;
+      Object.keys(MB_CONFIG).forEach(function(k){
+        if(!MB_CONFIG[k] || MB_CONFIG[k].deleted) return;
+        if(_mbIsGhostSite(k)) return;
+        var canon = _mbCanonicalSite(k), nk = _mbNorm(canon);
+        if(_seedNorm[nk] || _extraNorm[nk]) return;
+        MB_EXTRA_SITES.push(canon); _extraNorm[nk]=1; _addedExtra=true;
+      });
+      if(_addedExtra) _mbPersistExtraSites();
+    }catch(e){}
     ['list','leg','cfg'].forEach(_mbSnapKnown);
     try{ localStorage.setItem(MB_LS_LIST, JSON.stringify(MB_LIST)); localStorage.setItem(MB_LS_LEG, JSON.stringify(MB_LEG_LIST)); localStorage.setItem(MB_LS_CONFIG, JSON.stringify(MB_CONFIG)); }catch(e){}
     _mbSyncMetaSave();
