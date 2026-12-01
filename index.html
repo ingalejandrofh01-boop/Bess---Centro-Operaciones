@@ -5505,7 +5505,7 @@ window._todayLocalStr = function(d){
 /* ── Detección de version nueva — independiente del Service Worker ── */
 (function(){
   /* Solo registrar version — sin auto-recarga (causaba loop infinito en móvil) */
-  var APP_VERSION = '1795835882';
+  var APP_VERSION = '1796083474';
   try { localStorage.setItem('bess_app_version', APP_VERSION); } catch(e){}
 
   /* Aviso de "hay una versión nueva" — problema real observado: en una
@@ -35424,17 +35424,55 @@ function _mbMergeTombs(a, b){
   return o;
 }
 /* fusión registro por registro: gana el cambio más reciente; empate → se queda la nube */
+/* v136 — fusión A NIVEL DE CAMPO: si dos personas editan el MISMO sitio/quincena en compus
+   distintas (una pone el multiplicador, otra las lecturas base/intermedia/punta, otra la fecha
+   de grabación), ya NO se pisa el registro completo. Se unen campo por campo: gana el valor NO
+   vacío; si ambos traen el mismo campo lleno, gana el del registro más reciente. Así nadie pierde
+   datos aunque capturen desde equipos diferentes. */
+function _mbEmptyVal(v){ return v==null || v==='' || (typeof v==='number' && isNaN(v)); }
+function _mbMergeVal(a, b, aNewer){
+  var aObj = a && typeof a==='object' && !Array.isArray(a);
+  var bObj = b && typeof b==='object' && !Array.isArray(b);
+  if(aObj && bObj){
+    var out={}, ks={}; Object.keys(a).forEach(function(k){ks[k]=1;}); Object.keys(b).forEach(function(k){ks[k]=1;});
+    Object.keys(ks).forEach(function(k){ out[k]=_mbMergeVal(a[k], b[k], aNewer); });
+    return out;
+  }
+  var aE=_mbEmptyVal(a), bE=_mbEmptyVal(b);
+  if(aE && !bE) return b;
+  if(bE && !aE) return a;
+  if(aE && bE) return (a!==undefined ? a : b);
+  return aNewer ? a : b;
+}
+function _mbMergeRec(cloud, local){
+  var aNewer = _mbStamp(cloud) >= _mbStamp(local);
+  var out = _mbMergeVal(cloud, local, aNewer) || {};
+  out.id = cloud.id || local.id;
+  out.updatedAt = Math.max(_mbStamp(cloud), _mbStamp(local));
+  var sv = cloud.savedAt || local.savedAt; if(sv) out.savedAt = sv;
+  return out;
+}
 function _mbMergeRecs(local, cloud, tombs){
   var m = {}, order = [];
   (cloud||[]).forEach(function(r){ if(r && r.id){ if(!m[r.id]) order.push(r.id); m[r.id] = r; } });
-  (local||[]).forEach(function(r){ if(!r || !r.id) return; var c = m[r.id]; if(!c){ order.push(r.id); m[r.id] = r; } else if(_mbStamp(r) > _mbStamp(c)) m[r.id] = r; });
+  (local||[]).forEach(function(r){ if(!r || !r.id) return; var c = m[r.id]; if(!c){ order.push(r.id); m[r.id] = r; } else m[r.id] = _mbMergeRec(c, r); });
   return order.map(function(id){ return m[id]; }).filter(function(r){ var t = tombs && tombs[r.id]; return !(t && t >= _mbStamp(r)); });
 }
 function _mbMergeCfg(local, cloud){
-  var o = {};
-  Object.keys(cloud||{}).forEach(function(s){ o[s] = cloud[s]; });
-  Object.keys(local||{}).forEach(function(s){ var l = local[s], c = o[s];
-    if(c == null || (l && typeof l==='object' && Number(l.updatedAt||0) > Number((c && c.updatedAt)||0))) o[s] = l; });
+  /* v136 — también por CAMPO: multiplicador, demanda contratada y códigos de cada sitio se unen
+     aunque los capturen personas distintas en equipos distintos (no se pisa el objeto completo). */
+  var o = {}, ks = {};
+  Object.keys(cloud||{}).forEach(function(s){ ks[s]=1; });
+  Object.keys(local||{}).forEach(function(s){ ks[s]=1; });
+  Object.keys(ks).forEach(function(s){
+    var c = (cloud||{})[s], l = (local||{})[s];
+    if(c == null){ o[s] = l; return; }
+    if(l == null){ o[s] = c; return; }
+    var cNewer = Number((c&&c.updatedAt)||0) >= Number((l&&l.updatedAt)||0);
+    var merged = _mbMergeVal(c, l, cNewer) || {};
+    merged.updatedAt = Math.max(Number((c&&c.updatedAt)||0), Number((l&&l.updatedAt)||0));
+    o[s] = merged;
+  });
   return o;
 }
 function _mbYearOf(r){ var m = /^(\d{4})/.exec((r && r.fecha) || '') || /_(\d{4})-\d{2}_q/.exec((r && r.id) || ''); return m ? m[1] : 'sin_fecha'; }
