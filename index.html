@@ -7713,10 +7713,10 @@ body.dark #page-medidor .mbnav button,[data-theme="dark"] #page-medidor .mbnav b
       ondragover="window._loteHandleDragOver(event)"
       ondragleave="window._loteHandleDragLeave(event)"
       ondrop="window._loteHandleDrop(event)">
-      <input type="file" id="lote-file-input" multiple accept="image/*" style="display:none" onchange="window._loteHandleFiles(event.target.files)">
+      <input type="file" id="lote-file-input" multiple accept="image/*,.zip,application/zip,application/x-zip-compressed" style="display:none" onchange="window._loteHandleFiles(event.target.files)">
       <div class="lz-icon">📥</div>
-      <div class="lz-title">Arrastra aquí todas las capturas — descarga y carga mezcladas</div>
-      <div class="lz-sub">…o haz clic para elegir archivos — puedes soltar decenas de una vez, la app separa cada una</div>
+      <div class="lz-title">Arrastra aquí tus capturas o un <b>.ZIP</b> con todas las curvas</div>
+      <div class="lz-sub">…o haz clic para elegir. Puedes soltar decenas de imágenes — o un solo <b>ZIP</b> con toda tu carpeta de curvas — se descomprime y se comprime solo (sube mucho más rápido)</div>
     </div>
 
     <div id="lote-progress">Procesando…</div>
@@ -32707,13 +32707,55 @@ button.lote-crop-toggle{display:block;width:104px!important;min-width:0!importan
   var _loteRows = [];
   var _loteIdSeq = 0;
 
+  /* v138 — comprime cada captura (reduce a máx 1600px y recomprime a JPEG) ANTES de guardarla.
+     Una captura SCADA típica pasa de ~2 MB a ~150 KB: sube mucho más rápido, pesa menos en
+     Firebase y usa menos RAM (clave en compus lentas). Si algo falla, deja la imagen original. */
+  function _loteCompressDataUrl(dataUrl, maxW, quality){
+    return new Promise(function(resolve){
+      try{
+        var img = new Image();
+        img.onload = function(){
+          try{
+            var w = img.naturalWidth||img.width, h = img.naturalHeight||img.height;
+            if(!w || !h){ resolve(dataUrl); return; }
+            var scale = (maxW && w>maxW) ? (maxW/w) : 1;
+            var cw = Math.max(1, Math.round(w*scale)), ch = Math.max(1, Math.round(h*scale));
+            var cv = document.createElement('canvas'); cv.width=cw; cv.height=ch;
+            var ctx = cv.getContext('2d'); ctx.drawImage(img,0,0,cw,ch);
+            var out = cv.toDataURL('image/jpeg', quality||0.72);
+            resolve(out && out.length < dataUrl.length ? out : dataUrl);
+          }catch(e){ resolve(dataUrl); }
+        };
+        img.onerror = function(){ resolve(dataUrl); };
+        img.src = dataUrl;
+      }catch(e){ resolve(dataUrl); }
+    });
+  }
   function loteReadFileAsDataUrl(file){
     return new Promise(function(resolve, reject){
       var reader = new FileReader();
-      reader.onload = function(){ resolve(reader.result); };
+      reader.onload = function(){ _loteCompressDataUrl(reader.result, 1600, 0.72).then(resolve).catch(function(){ resolve(reader.result); }); };
       reader.onerror = function(){ reject(new Error('No se pudo leer el archivo')); };
       reader.readAsDataURL(file);
     });
+  }
+  /* v138 — extrae las imágenes de adentro de un .zip para meterlas al mismo flujo por lote */
+  async function _loteExtractZipImages(zipFile){
+    if(!window.JSZip) throw new Error('JSZip no disponible');
+    var zip = await window.JSZip.loadAsync(zipFile);
+    var out = [], names = Object.keys(zip.files);
+    for(var i=0;i<names.length;i++){
+      var entry = zip.files[names[i]];
+      if(entry.dir) continue;
+      var base = entry.name.split('/').pop();
+      if(!base || base.charAt(0)==='.') continue;
+      if(!/\.(png|jpe?g|webp|gif|bmp)$/i.test(base)) continue;
+      var blob = await entry.async('blob');
+      var type = /\.png$/i.test(base)?'image/png':(/\.webp$/i.test(base)?'image/webp':'image/jpeg');
+      try{ out.push(new File([blob], base, {type:type})); }
+      catch(e){ try{ blob.name = base; }catch(_){} out.push(blob); }
+    }
+    return out;
   }
 
   async function loteBuildRow(filename, dataUrl){
@@ -32861,6 +32903,18 @@ button.lote-crop-toggle{display:block;width:104px!important;min-width:0!importan
   window._loteHandleFiles = async function(fileList){
     var files = Array.prototype.slice.call(fileList || []);
     if(!files.length) return;
+    /* v138 — si vienen archivos .zip, extrae las imágenes de adentro y las agrega a la lista */
+    var zips = files.filter(function(f){ return /\.zip$/i.test(f.name||'') || f.type==='application/zip' || f.type==='application/x-zip-compressed'; });
+    if(zips.length){
+      var pz = document.getElementById('lote-progress');
+      if(pz){ pz.style.display='block'; pz.textContent='Descomprimiendo ZIP…'; }
+      files = files.filter(function(f){ return zips.indexOf(f)<0; });
+      for(var z=0; z<zips.length; z++){
+        try{ files = files.concat(await _loteExtractZipImages(zips[z])); }
+        catch(e){ console.warn('[Lote] ZIP:', e&&e.message); }
+      }
+      if(!files.length){ var pz2=document.getElementById('lote-progress'); if(pz2) pz2.textContent='El ZIP no traía imágenes.'; return; }
+    }
     var prog = document.getElementById('lote-progress');
     if(prog){ prog.style.display='block'; prog.textContent='Cargando '+files.length+' imagen(es)…'; }
     var fresh = [];
