@@ -5505,7 +5505,7 @@ window._todayLocalStr = function(d){
 /* ── Detección de version nueva — independiente del Service Worker ── */
 (function(){
   /* Solo registrar version — sin auto-recarga (causaba loop infinito en móvil) */
-  var APP_VERSION = '1796690892';
+  var APP_VERSION = '1796692756';
   try { localStorage.setItem('bess_app_version', APP_VERSION); } catch(e){}
 
   /* Aviso de "hay una versión nueva" — problema real observado: en una
@@ -45376,21 +45376,23 @@ document.addEventListener('keydown', function(e){
     var cols=[items.slice(0,half),items.slice(half)];
     var cnt={ok:0,x:0,na:0,p:0},i=0;
     function rowHtml(it){
-      if(it.g)return '<tr class="g"><td colspan="6">'+esc(it.g)+'</td></tr>';
+      if(it.g)return '<tr class="g"><td colspan="5">'+esc(it.g)+'</td></tr>';
       var s=it.s,k=s.sitio.trim().toLowerCase(),r=(o.rows||{})[k]||{};i++;
-      var e0=expOf(s,season),ot=optTxt(s,season),e=(r.exp!=null&&r.exp!=='')?r.exp:(ot||fmt(e0));
+      var mv=expOf(s,season),mtxt=fmt(mv);               /* potencia de descarga de la Lista Maestra (temporada vigente) */
+      var hasOv=(r.exp!=null&&r.exp!=='');
+      var e=hasOv?r.exp:mtxt;
+      var a=hasOv?num(r.exp):null,differs=hasOv&&((a==null||mv==null)?String(r.exp).trim()!==String(mtxt).trim():Math.abs(a-mv)>0.01);
       var stt=r.st||'';cnt[stt||'p']++;
       var lbl=stt==='ok'?'✓':stt==='x'?'✗':stt==='na'?'N/A':'';
       return '<tr data-k="'+esc(k)+'"'+(stt==='x'?' class="rx"':'')+'>'+
         '<td class="n">'+i+'</td>'+
         '<td class="l"><div contenteditable="true" data-f="name" spellcheck="false">'+esc(r.name!=null?r.name:s.sitio)+'</div></td>'+
-        '<td class="e'+(r.exp!=null&&r.exp!==''?' mod':'')+(ot&&!(r.exp!=null&&r.exp!=='')?' multi':'')+'"><div contenteditable="true" data-f="exp" inputmode="decimal" data-ph="—">'+esc(e)+'</div></td>'+
-        '<td class="r"><div contenteditable="true" data-f="real" inputmode="decimal" data-ph="·">'+esc(r.real||'')+'</div></td>'+
+        '<td class="e'+(differs?' mod':'')+'" data-m="'+(mv==null?'':mv)+'"><div contenteditable="true" data-f="exp" inputmode="decimal" data-ph="—">'+esc(e)+'</div></td>'+
         '<td><span class="cp-st '+stt+'" data-f="st">'+lbl+'</span></td>'+
         '<td class="o l"><div contenteditable="true" data-f="obs" data-ph="">'+esc(r.obs||'')+'</div></td></tr>';
     }
-    var thead='<colgroup><col style="width:26px"><col style="width:168px"><col style="width:74px"><col style="width:66px"><col style="width:50px"><col></colgroup>'+
-      '<thead><tr><th>#</th><th class="l">Sitio</th><th>kW esperado</th><th>kW real</th><th>Estado</th><th class="l">Observaciones</th></tr></thead>';
+    var thead='<colgroup><col style="width:26px"><col style="width:150px"><col style="width:120px"><col style="width:46px"><col></colgroup>'+
+      '<thead><tr><th>#</th><th class="l">Sitio</th><th>Potencia de descarga (kW)</th><th>Estado</th><th class="l">Observaciones</th></tr></thead>';
     var body=cols.map(function(c){return '<table class="cp-t">'+thead+'<tbody>'+c.map(rowHtml).join('')+'</tbody></table>';}).join('');
     var sCls=season==='verano'?'cp-s-ver':'cp-s-inv',sTxt=season==='verano'?'☀ Temporada Verano':'❄ Temporada Invierno';
     el.innerHTML=
@@ -45421,9 +45423,8 @@ document.addEventListener('keydown', function(e){
     if(t.dataset.g){o[t.dataset.g]=t.textContent;save(o);return;}
     var tr=t.closest('tr[data-k]');if(!tr||!t.dataset.f)return;
     var r=rowState(o,tr.dataset.k),f=t.dataset.f;
-    if(f==='exp'){r.exp=t.textContent.trim();tr.querySelector('td.e').classList.add('mod');}
+    if(f==='exp'){r.exp=t.textContent.trim();var td=tr.querySelector('td.e'),mAttr=td?td.getAttribute('data-m'):'',mv=(mAttr!==''&&mAttr!=null)?+mAttr:null,a=num(r.exp);td.classList.toggle('mod', r.exp!==''&&((a==null||mv==null)?true:Math.abs(a-mv)>0.01));}
     else r[f]=t.textContent;
-    if(f==='real'||f==='exp')autoStatus(tr,r);
     save(o);updateKpis();
   }
   function onClick(ev){
@@ -45756,6 +45757,54 @@ document.addEventListener('keydown', function(e){
     }catch(e){}running=false;}
   window.addEventListener('master-sites-updated',function(){setTimeout(run,400);});
   setTimeout(run,4800);
+})();
+</script>
+
+<!-- Potencias de descarga (invierno) desde checklist del operador — 8-dic-2026 -->
+<script>
+(function(){
+  var MIG_TS=Date.UTC(2026,11,8,6,30);
+  var PATCH={
+    'Almacén General':{powWinter:45},'Alpha':{powWinter:112},'BHS':{powWinter:131},'Comedor':{powWinter:44},
+    'FBO':{powWinter:45},'PTAR':{powWinter:44},'Sala Bravo B1':{powWinter:225},'Sala Bravo B2':{powWinter:225},
+    'T1':{powWinter:31.25},'T2 B1':{powWinter:350},'T2 B2':{powWinter:350},'T3 B1':{powWinter:470},
+    'T3 B2':{powWinter:350},'T3 B3':{powWinter:350},'T4 B1':{powWinter:455},'T4 B2':{powWinter:455},
+    'T4 B3':{powWinter:455},'Hidro':{powWinter:62.5},'HUX 01':{powWinter:55},'HUX 02':{powWinter:131},
+    'Minatitlán':{powWinter:131},'Veracruz':{powWinter:408},'Mérida B1':{powWinter:200},'Mérida B2':{powWinter:200},
+    'Acapulco':{powWinter:50},'CD Juárez':{powWinter:200},'Chihuahua 2G':{powWinter:200},'Chihuahua':{powWinter:150},
+    'Culiacán':{powWinter:200},'Durango':{powWinter:400},'Monterrey B1':{powWinter:200},'Monterrey B2':{powWinter:200},
+    'Monterrey B3':{powWinter:227},'Monterrey B4':{powWinter:300},'Torreón':{powWinter:310},'Zacatecas':{powWinter:106},
+    'Zihuatanejo':{powWinter:732},'Reynosa':{powWinter:200},
+    'Park Royal Luna':{powWinter:369},'Park Royal Sol':{powWinter:144},'Park Royal Cozumel':{powWinter:221},
+    'Park Royal CBE':{powWinter:600},'Park Royal Vallarta':{powWinter:295},'Park Royal Acapulco':{powWinter:221},
+    'Park Royal Mazatlán':{powWinter:144},'Park Royal Ixtapa':{powWinter:295},
+    'DISEKO':{powWinter:200},'Alysa':{powWinter:225},'RegioPet 1':{powWinter:279},'RegioPet 2':{powWinter:139},
+    'RegioPet 3':{powWinter:219},'Bocar':{powWinter:40},'IPASA 1':{powWinter:43},'IPASA 2':{powWinter:43},
+    'IPASA 3':{powWinter:43},'IPASA 4':{powWinter:43},'TOTIS':{powWinter:456},'FM Boca del Río':{powWinter:47.5},
+    'Tejidos y Texturizados':{powWinter:221},
+    'Resideo':{powWinter:396,powOpts:{verano:[[750,2],[550,3]],invierno:[[396,4]]}},
+    'Brom':{powWinter:450},'Vesta':{powWinter:220},'THOR B1':{powWinter:439},'THOR B2':{powWinter:439},
+    'LG':{powWinter:6500,powOpts:{verano:[[12000,2],[9000,3]],invierno:[[6500,4]]}},
+    'FM Mérida':{powWinter:47.5},'ABADIMEX':{powWinter:400},'Vidanta':{powWinter:225},
+    'Plastiexports 1 B1':{powWinter:530},'Plastiexports 1 B2':{powWinter:530},
+    'Plastiexports 3 B1':{powWinter:630},'Plastiexports 3 B2':{powWinter:630},
+    'Fisfiber':{powWinter:210},'Tuk B1':{powWinter:630},'Tuk B2':{powWinter:630},
+    'DESA B1':{powWinter:520},'DESA B2':{powWinter:520},'TUGAL B1':{powWinter:525},'TUGAL B2':{powWinter:525},
+    'Atotonilco':{powWinter:300},'Clarimex':{powWinter:220}
+  };
+  function nk(s){return (s||'').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');}
+  function lastEdit(k){var MS=window._msState||{},t=0;((MS.byKey||{})[k]||[]).forEach(function(id){var d=(MS.docs||{})[id];if(d&&(d._editedAt||0)>t)t=d._editedAt;});try{var p=JSON.parse(localStorage.getItem('bess:ml_pending:v1')||'{}');if(p[k]&&p[k].data&&(p[k].data._editedAt||0)>t)t=p[k].data._editedAt;}catch(e){}return t;}
+  var running=false;
+  function run(){var MS=window._msState;if(running||!MS||!MS.loaded||typeof window._msSaveSite!=='function')return;running=true;
+    try{var db=window.MASTER_SITES_DB||[],n=0;
+      Object.keys(PATCH).forEach(function(name){var k=nk(name),pt=PATCH[name];if(lastEdit(k)>=MIG_TS)return;
+        var cur=db.find(function(s){return s&&nk(s.sitio)===k;});if(!cur)return;var rec=Object.assign({},cur),diff=false;
+        Object.keys(pt).forEach(function(f){if(JSON.stringify(rec[f])!==JSON.stringify(pt[f])){rec[f]=pt[f];diff=true;}});
+        if(!diff)return;delete rec._fbId;window._msSaveSite(rec);n++;});
+      if(n)console.log('[Master] potencias checklist 8-dic: '+n+' sitios actualizados en la nube');
+    }catch(e){console.warn('[Master] potencias 8-dic:',e&&e.message);}running=false;}
+  window.addEventListener('master-sites-updated',function(){setTimeout(run,400);});
+  setTimeout(run,5200);
 })();
 </script>
 
