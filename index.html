@@ -5505,7 +5505,7 @@ window._todayLocalStr = function(d){
 /* ── Detección de version nueva — independiente del Service Worker ── */
 (function(){
   /* Solo registrar version — sin auto-recarga (causaba loop infinito en móvil) */
-  var APP_VERSION = '1796713167';
+  var APP_VERSION = '1796714113';
   try { localStorage.setItem('bess_app_version', APP_VERSION); } catch(e){}
 
   /* Aviso de "hay una versión nueva" — problema real observado: en una
@@ -11306,6 +11306,7 @@ async function expDoZip(mode){
     <button id="cerebro-maintab-pre" onclick="cerebroSwitchMainTab('pre')" style="flex:1;max-width:300px;padding:12px;border-radius:10px 10px 0 0;border:1px solid var(--b1);border-bottom:none;background:var(--s2);color:var(--t3);font-family:var(--mono);font-weight:700;font-size:11px;letter-spacing:1px;cursor:pointer">🟡 PRE-INICIO DE DESCARGA</button>
     <button id="cerebro-maintab-reporte" onclick="cerebroSwitchMainTab('reporte')" style="flex:1;max-width:300px;padding:12px;border-radius:10px 10px 0 0;border:1px solid var(--b1);border-bottom:none;background:var(--s2);color:var(--t3);font-family:var(--mono);font-weight:700;font-size:11px;letter-spacing:1px;cursor:pointer">🚦 INICIO DE SISTEMAS</button>
     <button id="cerebro-maintab-fin" onclick="cerebroSwitchMainTab('fin')" style="flex:1;max-width:300px;padding:12px;border-radius:10px 10px 0 0;border:1px solid var(--b1);border-bottom:none;background:var(--s2);color:var(--t3);font-family:var(--mono);font-weight:700;font-size:11px;letter-spacing:1px;cursor:pointer">🏁 FINALIZACIÓN DE SISTEMAS</button>
+    <button id="cerebro-maintab-turno" onclick="cerebroSwitchMainTab('turno')" style="flex:1;max-width:300px;padding:12px;border-radius:10px 10px 0 0;border:1px solid var(--b1);border-bottom:none;background:var(--s2);color:var(--t3);font-family:var(--mono);font-weight:700;font-size:11px;letter-spacing:1px;cursor:pointer">🔄 CAMBIO DE TURNO</button>
   </div>
 
   <div id="cerebro-maintab-panel-sitios">
@@ -11400,6 +11401,35 @@ async function expDoZip(mode){
       </div>
       <div id="cklfin-grid" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px"></div>
       <button onclick="cerebroOpenFinReport()" style="width:100%;padding:11px;border-radius:8px;border:none;background:linear-gradient(135deg,#0f766e,#065f46);color:#fff;font-family:var(--mono);font-weight:700;font-size:11px;letter-spacing:1px;cursor:pointer">🏁 Generar reporte de finalización de sistemas</button>
+    </div>
+  </div>
+
+  <!-- ═══ PANEL: CAMBIO DE TURNO ═══ -->
+  <div id="cerebro-maintab-panel-turno" style="display:none">
+    <div class="dash-card" style="margin-bottom:20px">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px">
+        <div class="dash-card-title" style="margin:0">🔄 Cambio de turno — acta de relevo</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <input type="date" id="turno-fecha" oninput="turnoSaveDraft()" style="padding:6px 10px;background:var(--s2);border:1px solid var(--b1);border-radius:6px;color:var(--text);font-family:var(--mono);font-size:10px;outline:none">
+          <input type="time" id="turno-hora" oninput="turnoSaveDraft()" style="padding:6px 10px;background:var(--s2);border:1px solid var(--b1);border-radius:6px;color:var(--text);font-family:var(--mono);font-size:10px;outline:none">
+        </div>
+      </div>
+      <div style="font-family:var(--mono);font-size:9px;color:var(--t3);margin-bottom:14px">Registra el relevo: quién entrega, quién recibe, puntos de traspaso, incidencias abiertas y pendientes. Genera el acta para <b>descargar</b> o enviar a Teams.</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px" class="turno-row2">
+        <div><div class="turno-lbl">👤 Operador que ENTREGA</div><input id="turno-entrega" oninput="turnoSaveDraft()" placeholder="Nombre…" class="turno-in"></div>
+        <div><div class="turno-lbl">👤 Operador que RECIBE</div><input id="turno-recibe" oninput="turnoSaveDraft()" placeholder="Nombre…" class="turno-in"></div>
+      </div>
+      <div class="turno-lbl" style="margin-bottom:7px">✔ PUNTOS DE RELEVO</div>
+      <div id="turno-chks" style="display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin-bottom:16px"></div>
+      <div style="display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:14px">
+        <div><div class="turno-lbl">🔴 Incidencias abiertas</div><textarea id="turno-inc" oninput="turnoSaveDraft()" rows="2" placeholder="Fallas, alarmas, sitios sin comunicación…" class="turno-ta"></textarea></div>
+        <div><div class="turno-lbl">📌 Pendientes para el siguiente turno</div><textarea id="turno-pend" oninput="turnoSaveDraft()" rows="2" placeholder="Tareas, reportes por enviar, seguimientos…" class="turno-ta"></textarea></div>
+        <div><div class="turno-lbl">📝 Observaciones</div><textarea id="turno-obs" oninput="turnoSaveDraft()" rows="2" placeholder="Notas adicionales…" class="turno-ta"></textarea></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button onclick="cerebroOpenTurnoActa()" style="flex:1;min-width:220px;padding:11px;border-radius:8px;border:none;background:linear-gradient(135deg,#4338ca,#312e81);color:#fff;font-family:var(--mono);font-weight:700;font-size:11px;letter-spacing:1px;cursor:pointer">📥 Generar acta de cambio de turno</button>
+        <button onclick="turnoReset()" style="padding:11px 16px;border-radius:8px;border:1px solid var(--b1);background:var(--s2);color:var(--t3);font-family:var(--mono);font-size:10px;font-weight:700;cursor:pointer">↺ Nueva acta</button>
+      </div>
     </div>
   </div>
 </div><!-- /page-scroll -->
@@ -12237,6 +12267,10 @@ function _wireCerebroFS(){
     var snap = await FS.getDocs(q);
     return snap.docs.map(function(d){ return d.data(); });
   };
+  window._fb.saveTurno = async function(entry){
+    var id = (entry.fecha||'')+'__'+(entry.hora||'').replace(':','') ;
+    await FS.setDoc(FS.doc(DB,'cambio_turno', id), Object.assign({}, entry, {updatedAt: Date.now()}));
+  };
   window._fb.saveLiveStatus = async function(st){
     await FS.setDoc(FS.doc(DB,'live_status','home'), Object.assign({}, st, {updatedAt: Date.now()}));
   };
@@ -12757,8 +12791,8 @@ window.cerebroGoToChecklist = function(){
 
 /* ══ STATS ══ */
 window.cerebroSwitchMainTab = function(tab){
-  var panels = {sitios:'cerebro-maintab-panel-sitios', pre:'cerebro-maintab-panel-pre', reporte:'cerebro-maintab-panel-reporte', fin:'cerebro-maintab-panel-fin'};
-  var btns   = {sitios:'cerebro-maintab-sitios', pre:'cerebro-maintab-pre', reporte:'cerebro-maintab-reporte', fin:'cerebro-maintab-fin'};
+  var panels = {sitios:'cerebro-maintab-panel-sitios', pre:'cerebro-maintab-panel-pre', reporte:'cerebro-maintab-panel-reporte', fin:'cerebro-maintab-panel-fin', turno:'cerebro-maintab-panel-turno'};
+  var btns   = {sitios:'cerebro-maintab-sitios', pre:'cerebro-maintab-pre', reporte:'cerebro-maintab-reporte', fin:'cerebro-maintab-fin', turno:'cerebro-maintab-turno'};
   if(!panels[tab]) tab='sitios';
   Object.keys(panels).forEach(function(k){
     var p=document.getElementById(panels[k]), b=document.getElementById(btns[k]);
@@ -12768,6 +12802,7 @@ window.cerebroSwitchMainTab = function(tab){
   });
   if(tab==='fin' && typeof window.cklFinLoad==='function'){ try{ window.cklFinLoad(); }catch(e){} }
   if(tab==='pre' && typeof window.cklPreLoad==='function'){ try{ window.cklPreLoad(); }catch(e){} }
+  if(tab==='turno' && typeof window.turnoLoad==='function'){ try{ window.turnoLoad(); }catch(e){} }
 };
 
 function cerebroRenderStats(){
@@ -13867,6 +13902,123 @@ window.cerebroDownloadTeamsImage = function(zone){
     };
   }
   setTimeout(hook, 1500);
+})();
+
+/* ══════════════════════════════════════════════════════════════════════
+   ACTA DE CAMBIO DE TURNO  (relevo entre operadores, descargable)
+   ══════════════════════════════════════════════════════════════════════ */
+var TURNO_CHECKS = [
+  'Conectado a la llamada de operación 24/7',
+  'Estado general de sistemas revisado',
+  'Comunicación verificada (Tailscale / monitor en vivo)',
+  'Reportes del turno entregados',
+  'Incidencias abiertas traspasadas',
+  'Pendientes del turno anterior revisados',
+  'Fase / ventana de descarga informada',
+  'Sitios en falla o sin comunicación informados',
+  'Potencias y Lista Maestra sin cambios pendientes',
+  'Bitácora actualizada'
+];
+window._turnoData = {chk:{}};
+var _tEsc = function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); };
+var _TURNO_KEY = 'cerebro_turno_draft_v1';
+
+window.turnoLoad = function(){
+  var d = {chk:{}};
+  try{ var raw=localStorage.getItem(_TURNO_KEY); if(raw) d=JSON.parse(raw)||{chk:{}}; }catch(e){}
+  if(!d.chk) d.chk={};
+  window._turnoData = d;
+  var fI=document.getElementById('turno-fecha'), hI=document.getElementById('turno-hora');
+  if(fI) fI.value = d.fecha || window._todayLocalStr();
+  if(hI) hI.value = d.hora || (function(){var n=new Date();return ('0'+n.getHours()).slice(-2)+':'+('0'+n.getMinutes()).slice(-2);})();
+  var set=function(id,v){var e=document.getElementById(id); if(e) e.value=v||'';};
+  set('turno-entrega', d.entrega); set('turno-recibe', d.recibe);
+  set('turno-inc', d.inc); set('turno-pend', d.pend); set('turno-obs', d.obs);
+  turnoRenderChks();
+};
+function turnoRenderChks(){
+  var box=document.getElementById('turno-chks'); if(!box) return;
+  var chk=window._turnoData.chk||{};
+  box.innerHTML = TURNO_CHECKS.map(function(lbl,i){
+    var on=!!chk[i];
+    return '<button class="turno-chk'+(on?' on':'')+'" onclick="turnoToggleChk('+i+')"><span class="bx">'+(on?'✓':'')+'</span>'+_tEsc(lbl)+'</button>';
+  }).join('');
+}
+window.turnoToggleChk = function(i){ var c=window._turnoData.chk=window._turnoData.chk||{}; c[i]=!c[i]; turnoSaveDraft(); turnoRenderChks(); };
+window.turnoSaveDraft = function(){
+  var g=function(id){var e=document.getElementById(id); return e?e.value:'';};
+  var d=window._turnoData||{chk:{}};
+  d.fecha=g('turno-fecha'); d.hora=g('turno-hora'); d.entrega=g('turno-entrega'); d.recibe=g('turno-recibe');
+  d.inc=g('turno-inc'); d.pend=g('turno-pend'); d.obs=g('turno-obs');
+  window._turnoData=d;
+  try{ localStorage.setItem(_TURNO_KEY, JSON.stringify(d)); }catch(e){}
+};
+window.turnoReset = function(){ if(!confirm('¿Nueva acta? Se limpian los campos actuales.'))return; try{ localStorage.removeItem(_TURNO_KEY); }catch(e){} window._turnoData={chk:{}}; turnoLoad(); };
+
+function turnoBuildActa(){
+  turnoSaveDraft(); var d=window._turnoData;
+  var fechaLbl=''; try{ fechaLbl=new Date((d.fecha||window._todayLocalStr())+'T12:00:00').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); fechaLbl=fechaLbl.charAt(0).toUpperCase()+fechaLbl.slice(1); }catch(e){ fechaLbl=d.fecha||''; }
+  var marcados=TURNO_CHECKS.filter(function(l,i){return d.chk&&d.chk[i];});
+  var H=[], T=[];
+  T.push('🔄 Acta de Cambio de Turno'); T.push(fechaLbl+(d.hora?('  ·  '+d.hora+' h'):''));
+  T.push(''); T.push('Entrega: '+(d.entrega||'—')+'   →   Recibe: '+(d.recibe||'—'));
+  H.push('<div style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:12px">'
+    +'<div style="flex:1;min-width:150px;background:#f7f9fd;border-radius:8px;padding:9px 12px"><div style="font-size:9px;letter-spacing:1px;color:#8795ab;font-weight:800">ENTREGA</div><div style="font-size:14px;font-weight:800;color:#0a1f5e">'+_tEsc(d.entrega||'—')+'</div></div>'
+    +'<div style="display:flex;align-items:center;color:#4338ca;font-size:18px;font-weight:900">→</div>'
+    +'<div style="flex:1;min-width:150px;background:#f0f0ff;border-radius:8px;padding:9px 12px"><div style="font-size:9px;letter-spacing:1px;color:#8795ab;font-weight:800">RECIBE</div><div style="font-size:14px;font-weight:800;color:#0a1f5e">'+_tEsc(d.recibe||'—')+'</div></div>'
+    +'</div>');
+  T.push(''); T.push('✔ Puntos de relevo:');
+  H.push('<div style="color:#4338ca;font-weight:800;margin:6px 0 4px">✔ Puntos de relevo</div>');
+  TURNO_CHECKS.forEach(function(l,i){ var on=d.chk&&d.chk[i]; T.push((on?'☑':'☐')+' '+l); H.push('<div style="margin-left:4px;color:'+(on?'#047857':'#9ca3af')+'">'+(on?'☑':'☐')+' '+_tEsc(l)+'</div>'); });
+  function block(ico,title,val,color){ if(!val||!val.trim())return; T.push(''); T.push(ico+' '+title+':'); T.push(val.trim()); H.push('<div style="color:'+color+';font-weight:800;margin-top:12px">'+ico+' '+title+':</div><div style="margin-left:4px;white-space:pre-wrap">'+_tEsc(val.trim())+'</div>'); }
+  block('🔴','Incidencias abiertas', d.inc, '#dc2626');
+  block('📌','Pendientes para el siguiente turno', d.pend, '#b45309');
+  block('📝','Observaciones', d.obs, '#334155');
+  return {text:T.join('\n'), html:H.join(''), fechaLbl:fechaLbl, hora:d.hora||'', data:d};
+}
+window.cerebroOpenTurnoActa = function(){
+  var r=turnoBuildActa();
+  document.getElementById('turno-acta-date').textContent='🕐 '+r.fechaLbl+(r.hora?('  ·  '+r.hora+' h'):'');
+  document.getElementById('turno-acta-body').innerHTML=r.html;
+  document.getElementById('turno-acta-text').value='🔄 Acta de Cambio de Turno\n'+r.fechaLbl+(r.hora?('  ·  '+r.hora+' h'):'')+'\n\n'+r.text.split('\n').slice(2).join('\n');
+  document.getElementById('turno-acta-modal').style.display='flex';
+  try{ if(window._fb && window._fb.saveTurno) window._fb.saveTurno(r.data); }catch(e){}
+};
+window.cerebroCloseTurnoActa = function(){ var m=document.getElementById('turno-acta-modal'); if(m) m.style.display='none'; };
+window.cerebroCopyTurnoText = function(){
+  var ta=document.getElementById('turno-acta-text'); ta.select(); var plain=ta.value;
+  var htmlFull='<div style="font-family:Arial,sans-serif">'+document.getElementById('turno-acta-body').innerHTML+'</div>';
+  function fb(){ try{document.execCommand('copy');}catch(e){} if(typeof showToast==='function') showToast('✅ Copiado — pégalo en Teams'); }
+  try{ if(navigator.clipboard&&window.ClipboardItem){ navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob([plain],{type:'text/plain'}),'text/html':new Blob([htmlFull],{type:'text/html'})})]).then(function(){ if(typeof showToast==='function') showToast('✅ Copiado (con formato) — pégalo en Teams'); }).catch(fb); } else { navigator.clipboard.writeText(plain).then(function(){ if(typeof showToast==='function') showToast('✅ Copiado'); }).catch(fb); } }catch(e){ fb(); }
+};
+window.cerebroDownloadTurnoImage = function(){
+  var el=document.getElementById('turno-acta-card'); if(!el||!window.html2canvas) return;
+  window.html2canvas(el,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false}).then(function(c){ var a=document.createElement('a'); a.href=c.toDataURL('image/png'); a.download='Acta_Cambio_Turno_'+((window._turnoData&&window._turnoData.fecha)||(window._todayLocalStr?window._todayLocalStr():''))+'.png'; document.body.appendChild(a); a.click(); document.body.removeChild(a); });
+};
+(function _turnoInject(){
+  if(document.getElementById('turno-acta-modal')) return;
+  var st=document.createElement('style'); st.id='turno-style';
+  st.textContent='.turno-lbl{font-family:var(--mono);font-size:10px;color:var(--t3);font-weight:700;margin-bottom:5px;letter-spacing:.5px}'
+    +'.turno-in{width:100%;padding:8px 11px;border-radius:7px;border:1px solid var(--b1);background:var(--s2);color:var(--text);font-family:var(--body);font-size:13px;box-sizing:border-box}'
+    +'.turno-ta{width:100%;padding:8px 11px;border-radius:7px;border:1px solid var(--b1);background:var(--s2);color:var(--text);font-family:var(--body);font-size:12.5px;box-sizing:border-box;resize:vertical}'
+    +'.turno-chk{display:flex;align-items:center;gap:8px;text-align:left;padding:7px 10px;border-radius:7px;border:1px solid var(--b1);background:var(--s2);color:var(--t2);font-family:var(--body);font-size:12px;cursor:pointer}'
+    +'.turno-chk .bx{flex:0 0 16px;height:16px;border:2px solid var(--b1);border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;color:#fff;font-weight:900}'
+    +'.turno-chk.on{border-color:#4338ca;background:rgba(67,56,202,.08);color:var(--text)}.turno-chk.on .bx{background:#4338ca;border-color:#4338ca}'
+    +'@media(max-width:720px){.turno-row2,#turno-chks{grid-template-columns:1fr !important}}';
+  document.head.appendChild(st);
+  var modal=document.createElement('div'); modal.id='turno-acta-modal';
+  modal.setAttribute('style','display:none;position:fixed;inset:0;z-index:9950;background:rgba(4,8,20,.72);backdrop-filter:blur(5px);align-items:center;justify-content:center;padding:16px');
+  modal.onclick=function(ev){ if(ev.target===modal) window.cerebroCloseTurnoActa(); };
+  modal.innerHTML='<div style="background:var(--s1);border-radius:16px;max-width:660px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.45);padding:22px">'
+    +'<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px"><div style="font-family:var(--disp);font-size:18px;font-weight:900;color:var(--text)">🔄 Acta de Cambio de Turno</div><button onclick="cerebroCloseTurnoActa()" style="background:none;border:none;font-size:18px;color:var(--t3);cursor:pointer">✕</button></div>'
+    +'<div id="turno-acta-card" style="background:#fff;border-radius:12px;padding:20px 22px;border:1px solid #dce8f5;margin-bottom:14px">'
+      +'<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;padding-bottom:12px;border-bottom:3px solid #4338ca"><div><div style="font-family:Arial,sans-serif;font-weight:900;font-size:15px;color:#0a1f5e"><b style="color:#4338ca">sky</b>sense · Acta de Cambio de Turno</div><div style="font-family:\'DM Mono\',monospace;font-size:10px;color:#667" id="turno-acta-date">—</div></div></div>'
+      +'<div id="turno-acta-body" style="font-family:Arial,sans-serif;font-size:12.5px;color:#222;line-height:1.7"></div>'
+    +'</div>'
+    +'<textarea id="turno-acta-text" rows="7" style="width:100%;padding:10px 12px;background:var(--s2);border:1px solid var(--b1);border-radius:8px;color:var(--text);font-family:\'DM Mono\',monospace;font-size:11.5px;outline:none;resize:vertical;white-space:pre-wrap"></textarea>'
+    +'<div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end;flex-wrap:wrap"><button onclick="cerebroCopyTurnoText()" style="padding:9px 16px;border-radius:8px;border:1px solid var(--b1);background:var(--s2);color:var(--text);font-family:var(--mono);font-size:10px;font-weight:700;cursor:pointer">📋 Copiar mensaje</button><button onclick="cerebroDownloadTurnoImage()" style="padding:9px 16px;border-radius:8px;border:none;background:linear-gradient(135deg,#4338ca,#312e81);color:#fff;font-family:var(--mono);font-size:10px;font-weight:700;cursor:pointer">⬇ Descargar imagen</button></div>'
+  +'</div>';
+  if(document.body) document.body.appendChild(modal);
 })();
 
 /* ══════════════════════════════════════════════════════════════════════
