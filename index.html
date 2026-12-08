@@ -5505,7 +5505,7 @@ window._todayLocalStr = function(d){
 /* ── Detección de version nueva — independiente del Service Worker ── */
 (function(){
   /* Solo registrar version — sin auto-recarga (causaba loop infinito en móvil) */
-  var APP_VERSION = '1796697611';
+  var APP_VERSION = '1796698337';
   try { localStorage.setItem('bess_app_version', APP_VERSION); } catch(e){}
 
   /* Aviso de "hay una versión nueva" — problema real observado: en una
@@ -45858,6 +45858,39 @@ document.addEventListener('keydown', function(e){
     }catch(e){console.warn('[Master] potencias 8-dic:',e&&e.message);}running=false;}
   window.addEventListener('master-sites-updated',function(){setTimeout(run,400);});
   setTimeout(run,5200);
+})();
+</script>
+
+<!-- Racks por sitio (Industria) desde conteo del operador — 8-dic-2026 -->
+<script>
+(function(){
+  var MIG_TS=Date.UTC(2026,11,8,7,0);
+  var PATCH={
+    'ABADIMEX':{numRacks:9},'Alysa':{numRacks:3},'Atotonilco':{numRacks:2},'BIDASOA B1':{numRacks:5},'BIDASOA B2':{numRacks:5},
+    'Bocar':{numRacks:1},'Brom':{numRacks:5},'Clarimex':{numRacks:3},'DESA B1':{numRacks:5},'DESA B2':{numRacks:5},
+    'DISEKO':{numRacks:4},'Fisfiber':{numRacks:5},'FM Boca del Río':{numRacks:2},'FM Mérida':{numRacks:2},
+    'IPASA 1':{numRacks:1},'IPASA 2':{numRacks:1},'IPASA 3':{numRacks:1},'IPASA 4':{numRacks:1},
+    'Park Royal Acapulco':{numRacks:5},'Park Royal CBE':{numRacks:9},'Park Royal Cozumel':{numRacks:5},'Park Royal Ixtapa':{numRacks:4},
+    'Park Royal Luna':{numRacks:5},'Park Royal Mazatlán':{numRacks:2},'Park Royal Sol':{numRacks:2},'Park Royal Vallarta':{numRacks:4},
+    'Plastiexports 1 B1':{numRacks:5},'Plastiexports 1 B2':{numRacks:5},'Plastiexports 3 B1':{numRacks:6},'Plastiexports 3 B2':{numRacks:6},
+    'RegioPet 1':{numRacks:4},'RegioPet 2':{numRacks:2},'RegioPet 3':{numRacks:3},
+    'Tejidos y Texturizados':{numRacks:3},'Telas Asturcón':{numRacks:3},'THOR B1':{numRacks:6},'THOR B2':{numRacks:6},
+    'TOTIS':{numRacks:6},'TUGAL B1':{numRacks:5},'TUGAL B2':{numRacks:5},'Tuk B1':{numRacks:6},'Tuk B2':{numRacks:6},
+    'Vesta':{numRacks:3},'Vidanta':{numRacks:4},'Vitrogenera':{numRacks:4}
+  };
+  function nk(s){return (s||'').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');}
+  function lastEdit(k){var MS=window._msState||{},t=0;((MS.byKey||{})[k]||[]).forEach(function(id){var d=(MS.docs||{})[id];if(d&&(d._editedAt||0)>t)t=d._editedAt;});try{var p=JSON.parse(localStorage.getItem('bess:ml_pending:v1')||'{}');if(p[k]&&p[k].data&&(p[k].data._editedAt||0)>t)t=p[k].data._editedAt;}catch(e){}return t;}
+  var running=false;
+  function run(){var MS=window._msState;if(running||!MS||!MS.loaded||typeof window._msSaveSite!=='function')return;running=true;
+    try{var db=window.MASTER_SITES_DB||[],n=0;
+      Object.keys(PATCH).forEach(function(name){var k=nk(name),pt=PATCH[name];if(lastEdit(k)>=MIG_TS)return;
+        var cur=db.find(function(s){return s&&nk(s.sitio)===k;});if(!cur)return;var rec=Object.assign({},cur),diff=false;
+        Object.keys(pt).forEach(function(f){if(JSON.stringify(rec[f])!==JSON.stringify(pt[f])){rec[f]=pt[f];diff=true;}});
+        if(!diff)return;delete rec._fbId;window._msSaveSite(rec);n++;});
+      if(n)console.log('[Master] racks 8-dic: '+n+' sitios actualizados en la nube');
+    }catch(e){console.warn('[Master] racks 8-dic:',e&&e.message);}running=false;}
+  window.addEventListener('master-sites-updated',function(){setTimeout(run,400);});
+  setTimeout(run,5600);
 })();
 </script>
 
