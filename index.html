@@ -5505,7 +5505,7 @@ window._todayLocalStr = function(d){
 /* ── Detección de version nueva — independiente del Service Worker ── */
 (function(){
   /* Solo registrar version — sin auto-recarga (causaba loop infinito en móvil) */
-  var APP_VERSION = '1796688038';
+  var APP_VERSION = '1796690892';
   try { localStorage.setItem('bess_app_version', APP_VERSION); } catch(e){}
 
   /* Aviso de "hay una versión nueva" — problema real observado: en una
@@ -14561,7 +14561,7 @@ window.MASTER_SITES_DB = [
   {sku:78, sitio:'DESA B2',desfaseMin:-1,ip:'100.96.5.130',                cliente:'Industria', ciudad:'Xalapa',          marca:'BYD',       plat:'Sky Control', bessId:2, numRacks:5, powCarga:null, horasCarga:null, kwhTotal:500, powSummer:1105,  powWinter:552.5,  energiaBESS:null},
   {sku:79, sitio:'TUGAL B1',desfaseMin:-4,ip:'100.96.5.162',               cliente:'Industria', ciudad:'Toluca',          marca:'BYD',       plat:'Sky Control', bessId:1, numRacks:5, powCarga:null, horasCarga:null, kwhTotal:500, powSummer:1125,  powWinter:550,  energiaBESS:null},
   {sku:80, sitio:'TUGAL B2',desfaseMin:-4,ip:'100.96.5.162',               cliente:'Industria', ciudad:'Toluca',          marca:'BYD',       plat:'Sky Control', bessId:2, numRacks:5, powCarga:null, horasCarga:null, kwhTotal:500, powSummer:1125,  powWinter:550,  energiaBESS:null},
-  {sku:81, sitio:'Atotonilco',desfaseMin:0,ip:'100.96.5.114',             cliente:'Industria', ciudad:'Hidalgo',         marca:'BYD',       plat:'Sky Control', bessId:1, numRacks:2, powCarga:null, horasCarga:null, kwhTotal:344, powSummer:300,   powWinter:150,  energiaBESS:null},
+  {sku:81, sitio:'Atotonilco',desfaseMin:0,ip:'100.96.5.114',             cliente:'Industria', ciudad:'Hidalgo',         marca:'BYD',       plat:'Sky Control', bessId:1, numRacks:2, powCarga:null, horasCarga:null, kwhTotal:344, powSummer:300,   powWinter:300,  energiaBESS:null},
   {sku:82, sitio:'Park Royal Acapulco',desfaseMin:0,ip:'100.96.5.210',    cliente:'Industria', ciudad:'Acapulco',        marca:'Hoycore',   plat:'Sky Control', bessId:1, numRacks:5,  powCarga:150,  horasCarga:11.47, kwhTotal:344, powSummer:582,   powWinter:291,   energiaBESS:1720},
   {sku:83, sitio:'Clarimex',desfaseMin:0,ip:'100.96.5.194',               cliente:'Industria', ciudad:'',                marca:'Hoycore',   plat:'Sky Control', bessId:1, numRacks:5,  powCarga:150,  horasCarga:11.47, kwhTotal:344, powSummer:442,   powWinter:220,   energiaBESS:1720},
   {sku:84, sitio:'Park Royal Mazatlán',desfaseMin:0,ip:'100.96.5.226',    cliente:'Industria', ciudad:'Mazatlán',        marca:'',          plat:'Sky Control', bessId:1, numRacks:2, powCarga:null, horasCarga:null, kwhTotal:null, powSummer:292, powWinter:144, energiaBESS:null},
@@ -45303,6 +45303,8 @@ document.addEventListener('keydown', function(e){
 .cp-card .v span{font-size:15px;font-weight:900;color:#06101e}
 .cp-card .v span.na{color:#b4c3df}
 .cp-card .v em{font-style:normal;font-size:9px;color:#6685ac;font-weight:700;margin-left:2px}
+.cp-card-meta{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:5px;padding-top:4px;border-top:1px solid #e8eef9;font-size:8.5px;color:#5f7aa6;font-weight:700;line-height:1.3}
+.cp-card-meta .ip{font-family:var(--mono,monospace);color:#92a6c8;font-weight:600}
 .cp-poster-page{display:flex;flex-direction:column}
 .cp-poster-page .cp-ps-foot{margin-top:auto}
 .cp-ps-big{display:grid;margin-top:14px}
@@ -45318,6 +45320,7 @@ document.addEventListener('keydown', function(e){
 .cp-ps-big .cp-card .v em{font-size:calc(var(--vf)*.36);margin-left:4px}
 .cp-ps-big .cp-card .vi:has(.multi){white-space:normal}
 .cp-ps-big .cp-card .v span.multi{font-size:calc(var(--vf)*.42);white-space:normal;line-height:1.2}
+.cp-ps-big .cp-card .cp-card-meta{font-size:calc(var(--lf)*1.15);gap:calc(var(--lf)*.9);margin-top:calc(var(--nf)*.3);padding-top:calc(var(--nf)*.24)}
 .cp-ps-foot{display:flex;justify-content:space-between;margin-top:16px;padding-top:10px;border-top:1px solid #d6e0f3;font-size:9.5px;color:#6685ac}
 </style>
 <script>
@@ -45445,8 +45448,16 @@ document.addEventListener('keydown', function(e){
     function d(x){return x.getDate()+' '+MESL[x.getMonth()].slice(0,3);}
     function val(v,kk,ot){var pe=posterEdits[kk];var t=pe!=null?pe:(ot||fmt(v));return '<span class="vi"><span class="num'+(t===''?' na':'')+(ot&&pe==null?' multi':'')+'" contenteditable="true" data-p="'+kk+'" data-ph="—">'+esc(t)+'</span><em>kW</em></span>';}
     function card(s){var k=s.sitio.trim().toLowerCase();
+      var vv;try{vv=window.ventanaParaSitio(s);}catch(e){vv=null;}
+      var win=vv?(vv.inicio+'–'+vv.fin):'';
+      var df=(s.desfaseMin==null?0:s.desfaseMin);
+      var meta='<div class="cp-card-meta">'
+        +'<span>🔋 '+(s.numRacks!=null?s.numRacks:'—')+' racks</span>'
+        +(win?'<span>⏱ '+esc(win)+'</span>':'')
+        +'<span>desf '+(df>0?'+':'')+df+'m</span>'
+        +(s.ip?'<span class="ip">'+esc(s.ip)+'</span>':'')+'</div>';
       return '<div class="cp-card"><div class="nm" contenteditable="true" data-p="'+esc(k)+'|n">'+esc(posterEdits[k+'|n']!=null?posterEdits[k+'|n']:s.sitio)+'</div><div class="ct">'+esc([s.ciudad,s.marca].filter(Boolean).join(' · '))+'</div>'+
-        '<div class="vv"><div class="v s"><small>☀ Verano</small><div class="vn">'+val(s.powSummer,k+'|s',optTxt(s,'verano'))+'</div></div><div class="v w"><small>❄ Invierno</small><div class="vn">'+val(s.powWinter,k+'|w',optTxt(s,'invierno'))+'</div></div></div></div>';}
+        '<div class="vv"><div class="v s"><small>☀ Verano</small><div class="vn">'+val(s.powSummer,k+'|s',optTxt(s,'verano'))+'</div></div><div class="v w"><small>❄ Invierno</small><div class="vn">'+val(s.powWinter,k+'|w',optTxt(s,'invierno'))+'</div></div></div>'+meta+'</div>';}
     var single=st.region!=='Todas',list=single?groups[st.region]:sites();
     var title=single?'Potencias '+st.region:'Potencias por sitio · Verano e Invierno';
     var body=single?'<div class="cp-ps-big" id="cp-ps-big">'+list.map(card).join('')+'</div>':
@@ -45724,6 +45735,27 @@ document.addEventListener('keydown', function(e){
     };
     rd.readAsArrayBuffer(f);
   };
+})();
+</script>
+
+<!-- Atotonilco potencia 300/300 (7-dic-2026) -->
+<script>
+(function(){
+  var MIG_TS=Date.UTC(2026,11,8,6,0);
+  var PATCH={'Atotonilco':{powSummer:300,powWinter:300}};
+  function nk(s){return (s||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+  function lastEdit(k){var MS=window._msState||{},t=0;((MS.byKey||{})[k]||[]).forEach(function(id){var d=(MS.docs||{})[id];if(d&&(d._editedAt||0)>t)t=d._editedAt;});try{var p=JSON.parse(localStorage.getItem('bess:ml_pending:v1')||'{}');if(p[k]&&p[k].data&&(p[k].data._editedAt||0)>t)t=p[k].data._editedAt;}catch(e){}return t;}
+  var running=false;
+  function run(){var MS=window._msState;if(running||!MS||!MS.loaded||typeof window._msSaveSite!=='function')return;running=true;
+    try{var db=window.MASTER_SITES_DB||[],n=0;
+      Object.keys(PATCH).forEach(function(name){var k=nk(name),pt=PATCH[name];if(lastEdit(k)>=MIG_TS)return;
+        var cur=db.find(function(s){return s&&nk(s.sitio)===k;});if(!cur)return;var rec=Object.assign({},cur),diff=false;
+        Object.keys(pt).forEach(function(f){if(JSON.stringify(rec[f])!==JSON.stringify(pt[f])){rec[f]=pt[f];diff=true;}});
+        if(!diff)return;delete rec._fbId;window._msSaveSite(rec);n++;});
+      if(n)console.log('[Master] Atotonilco 300/300 subido a la nube');
+    }catch(e){}running=false;}
+  window.addEventListener('master-sites-updated',function(){setTimeout(run,400);});
+  setTimeout(run,4800);
 })();
 </script>
 
