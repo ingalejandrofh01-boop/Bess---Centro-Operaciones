@@ -5505,7 +5505,7 @@ window._todayLocalStr = function(d){
 /* ── Detección de version nueva — independiente del Service Worker ── */
 (function(){
   /* Solo registrar version — sin auto-recarga (causaba loop infinito en móvil) */
-  var APP_VERSION = '1796696504';
+  var APP_VERSION = '1796697611';
   try { localStorage.setItem('bess_app_version', APP_VERSION); } catch(e){}
 
   /* Aviso de "hay una versión nueva" — problema real observado: en una
@@ -45310,7 +45310,7 @@ document.addEventListener('keydown', function(e){
 .cp-poster-wrap{display:flex;flex-direction:column;align-items:center;gap:22px;background:transparent;box-shadow:none;width:auto;margin:0 auto}
 .cp-poster-wrap .cp-ppage{flex:0 0 auto}
 .cp-ps-big{display:grid;margin-top:14px}
-.cp-ps-big .cp-card{display:flex;flex-direction:column;padding:calc(var(--nf)*.42) calc(var(--nf)*.55);border-left-width:6px;border-radius:12px;min-width:0}
+.cp-ps-big .cp-card{display:flex;flex-direction:column;padding:calc(var(--nf)*.42) calc(var(--nf)*.55);border-left-width:6px;border-radius:12px;min-width:0;min-height:0;overflow:hidden}
 .cp-ps-big .cp-card .nm{font-size:var(--nf);line-height:1.1}
 .cp-ps-big .cp-card .ct{font-size:var(--cf);margin-top:2px;min-height:0}
 .cp-ps-big .cp-card .vv{flex:1;margin-top:calc(var(--nf)*.35);gap:calc(var(--nf)*.3)}
@@ -45322,7 +45322,7 @@ document.addEventListener('keydown', function(e){
 .cp-ps-big .cp-card .v em{font-size:calc(var(--vf)*.36);margin-left:4px}
 .cp-ps-big .cp-card .vi:has(.multi){white-space:normal}
 .cp-ps-big .cp-card .v span.multi{font-size:calc(var(--vf)*.42);white-space:normal;line-height:1.2}
-.cp-ps-big .cp-card .cp-card-meta{font-size:calc(var(--lf)*1.15);gap:calc(var(--lf)*.9);margin-top:calc(var(--nf)*.3);padding-top:calc(var(--nf)*.24)}
+.cp-ps-big .cp-card .cp-card-meta{font-size:calc(var(--lf)*1.1);gap:calc(var(--lf)*.8);margin-top:calc(var(--lf)*.5);padding-top:calc(var(--lf)*.4)}
 .cp-ps-foot{display:flex;justify-content:space-between;margin-top:16px;padding-top:10px;border-top:1px solid #d6e0f3;font-size:9.5px;color:#6685ac}
 </style>
 <script>
@@ -45519,6 +45519,14 @@ document.addEventListener('keydown', function(e){
     var vf=Math.max(14,best.vf),vns=[].slice.call(g.querySelectorAll('.vn'));
     function over(){return vns.some(function(v){var sp=v.querySelector('span.num');return sp&&!sp.classList.contains('multi')&&v.scrollWidth>v.clientWidth+1;});}
     while(over()&&vf>14){vf-=1;g.style.setProperty('--vf',vf+'px');}
+    /* que el contenido VERTICAL (nombre + ciudad + valores + línea de racks/IP) quepa en la tarjeta */
+    var cards=[].slice.call(g.querySelectorAll('.cp-card'));
+    function vover(){return cards.some(function(c){return c.scrollHeight>c.clientHeight+1;});}
+    var guard=0;
+    while(vover()&&vf>12&&guard++<80){vf-=1;g.style.setProperty('--vf',vf+'px');}
+    var nf2=nf;guard=0;
+    while(vover()&&nf2>10.5&&guard++<50){nf2-=0.5;g.style.setProperty('--nf',nf2.toFixed(1)+'px');g.style.setProperty('--cf',Math.max(8,nf2*0.42).toFixed(1)+'px');g.style.setProperty('--lf',Math.max(7.5,Math.min(nf2*0.36,16)).toFixed(1)+'px');
+      g.querySelectorAll('.nm').forEach(function(x){x.style.fontSize='';var f=nf2;while(x.scrollWidth>x.clientWidth+1&&f>10){f-=1;x.style.fontSize=f+'px';}});}
   }
   function onPosterInput(ev){var t=ev.target;if(t.dataset&&t.dataset.p&&t.closest('#cp-sheet-poster')){posterEdits[t.dataset.p]=t.textContent.trim();t.classList.toggle('na',t.textContent.trim()==='');}}
 
