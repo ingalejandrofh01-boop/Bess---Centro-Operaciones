@@ -5505,7 +5505,7 @@ window._todayLocalStr = function(d){
 /* ── Detección de version nueva — independiente del Service Worker ── */
 (function(){
   /* Solo registrar version — sin auto-recarga (causaba loop infinito en móvil) */
-  var APP_VERSION = '1796702437';
+  var APP_VERSION = '1796713167';
   try { localStorage.setItem('bess_app_version', APP_VERSION); } catch(e){}
 
   /* Aviso de "hay una versión nueva" — problema real observado: en una
@@ -11301,10 +11301,11 @@ async function expDoZip(mode){
   <div id="cerebro-next-banner" style="display:none;margin-bottom:16px;padding:12px 16px;border-radius:10px;background:linear-gradient(90deg,rgba(234,108,0,.1),rgba(234,108,0,.03));border:1px solid rgba(234,108,0,.3);align-items:center;gap:12px"></div>
 
   <!-- ═══ PESTAÑAS: TARJETAS DE SITIOS / REPORTE INICIO DE SISTEMAS ═══ -->
-  <div style="display:flex;gap:8px;margin-bottom:18px">
+  <div style="display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap">
     <button id="cerebro-maintab-sitios" onclick="cerebroSwitchMainTab('sitios')" style="flex:1;max-width:300px;padding:12px;border-radius:10px 10px 0 0;border:1px solid rgba(26,63,204,.4);border-bottom:none;background:rgba(26,63,204,.12);color:var(--sky);font-family:var(--mono);font-weight:700;font-size:11px;letter-spacing:1px;cursor:pointer">📋 TARJETAS DE SITIOS</button>
-    <button id="cerebro-maintab-reporte" onclick="cerebroSwitchMainTab('reporte')" style="flex:1;max-width:300px;padding:12px;border-radius:10px 10px 0 0;border:1px solid var(--b1);border-bottom:none;background:var(--s2);color:var(--t3);font-family:var(--mono);font-weight:700;font-size:11px;letter-spacing:1px;cursor:pointer">🚦 REPORTE INICIO DE SISTEMAS</button>
-    <button id="cerebro-maintab-fin" onclick="cerebroSwitchMainTab('fin')" style="flex:1;max-width:300px;padding:12px;border-radius:10px 10px 0 0;border:1px solid var(--b1);border-bottom:none;background:var(--s2);color:var(--t3);font-family:var(--mono);font-weight:700;font-size:11px;letter-spacing:1px;cursor:pointer">🏁 REPORTE FINALIZACIÓN DE SISTEMAS</button>
+    <button id="cerebro-maintab-pre" onclick="cerebroSwitchMainTab('pre')" style="flex:1;max-width:300px;padding:12px;border-radius:10px 10px 0 0;border:1px solid var(--b1);border-bottom:none;background:var(--s2);color:var(--t3);font-family:var(--mono);font-weight:700;font-size:11px;letter-spacing:1px;cursor:pointer">🟡 PRE-INICIO DE DESCARGA</button>
+    <button id="cerebro-maintab-reporte" onclick="cerebroSwitchMainTab('reporte')" style="flex:1;max-width:300px;padding:12px;border-radius:10px 10px 0 0;border:1px solid var(--b1);border-bottom:none;background:var(--s2);color:var(--t3);font-family:var(--mono);font-weight:700;font-size:11px;letter-spacing:1px;cursor:pointer">🚦 INICIO DE SISTEMAS</button>
+    <button id="cerebro-maintab-fin" onclick="cerebroSwitchMainTab('fin')" style="flex:1;max-width:300px;padding:12px;border-radius:10px 10px 0 0;border:1px solid var(--b1);border-bottom:none;background:var(--s2);color:var(--t3);font-family:var(--mono);font-weight:700;font-size:11px;letter-spacing:1px;cursor:pointer">🏁 FINALIZACIÓN DE SISTEMAS</button>
   </div>
 
   <div id="cerebro-maintab-panel-sitios">
@@ -11350,6 +11351,33 @@ async function expDoZip(mode){
       <div id="ckl-hdr-resto"></div>
       <div id="ckl-grid-resto" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px"></div>
       <button onclick="cerebroOpenTeamsReport()" style="width:100%;padding:11px;border-radius:8px;border:none;background:linear-gradient(135deg,#1a3fcc,#0f2ea3);color:#fff;font-family:var(--mono);font-weight:700;font-size:11px;letter-spacing:1px;cursor:pointer">📋 Generar reportes de inicio — 1º Cancún + inicio temprano · 2º resto de sitios</button>
+    </div>
+  </div>
+
+  <!-- ═══ PANEL: PRE-INICIO DE DESCARGA ═══ -->
+  <div id="cerebro-maintab-panel-pre" style="display:none">
+    <div class="dash-card" style="margin-bottom:20px">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px">
+        <div class="dash-card-title" style="margin:0">🟡 Pre-inicio de descarga — estado previo de sistemas</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <input type="date" id="cklpre-date" onchange="cklPreLoad()" style="padding:6px 10px;background:var(--s2);border:1px solid var(--b1);border-radius:6px;color:var(--text);font-family:var(--mono);font-size:10px;outline:none">
+          <span style="font-family:var(--mono);font-size:9px;color:var(--t3)" id="cklpre-operator-lbl">Operador: —</span>
+        </div>
+      </div>
+      <div style="font-family:var(--mono);font-size:9px;color:var(--t3);margin-bottom:12px">
+        Antes de iniciar descarga, revisa cómo están los sistemas: si tienen <b>comunicación</b>, si hay <b>alguna falla</b> y si están <b>listos para iniciar</b>. 1er reporte: Cancún (≈5:00–5:30). 2º reporte: resto de sitios (≈6:00–6:30).
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;align-items:center">
+        <span style="font-family:var(--mono);font-size:9px;color:var(--t3)">Ver:</span>
+        <button id="cklpre-zf-todos" onclick="cklPreSetZona('todos')" class="cklpre-zf on" style="padding:5px 11px;border-radius:14px;border:1.5px solid rgba(26,63,204,.4);background:rgba(26,63,204,.12);color:var(--sky);font-family:var(--mono);font-size:9px;font-weight:700;cursor:pointer">Todos</button>
+        <button id="cklpre-zf-cancun" onclick="cklPreSetZona('cancun')" class="cklpre-zf" style="padding:5px 11px;border-radius:14px;border:1.5px solid var(--b1);background:var(--s2);color:var(--t3);font-family:var(--mono);font-size:9px;font-weight:700;cursor:pointer">🌴 Cancún</button>
+        <button id="cklpre-zf-resto" onclick="cklPreSetZona('resto')" class="cklpre-zf" style="padding:5px 11px;border-radius:14px;border:1.5px solid var(--b1);background:var(--s2);color:var(--t3);font-family:var(--mono);font-size:9px;font-weight:700;cursor:pointer">🏭 Resto</button>
+        <span style="flex:1"></span>
+        <button onclick="cklPreMarkAllOk()" style="padding:7px 12px;border-radius:7px;border:1px solid rgba(5,150,105,.35);background:rgba(5,150,105,.08);color:var(--green);font-family:var(--mono);font-size:10px;font-weight:700;cursor:pointer">✅ Todos listos</button>
+        <button onclick="cklPreReset()" style="padding:7px 12px;border-radius:7px;border:1px solid var(--b1);background:var(--s2);color:var(--t3);font-family:var(--mono);font-size:10px;font-weight:700;cursor:pointer">↺ Limpiar</button>
+      </div>
+      <div id="cklpre-grid" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px"></div>
+      <button onclick="cerebroOpenPreReport()" style="width:100%;padding:11px;border-radius:8px;border:none;background:linear-gradient(135deg,#b45309,#92400e);color:#fff;font-family:var(--mono);font-weight:700;font-size:11px;letter-spacing:1px;cursor:pointer">🟡 Generar reportes de pre-inicio — 1º Cancún · 2º resto de sitios</button>
     </div>
   </div>
 
@@ -12200,6 +12228,15 @@ function _wireCerebroFS(){
     var snap = await FS.getDocs(q);
     return snap.docs.map(function(d){ return d.data(); });
   };
+  window._fb.savePreEntry = async function(entry){
+    var id = entry.date+'__'+entry.siteId;
+    await FS.setDoc(FS.doc(DB,'checklist_preinicio', id), Object.assign({}, entry, {updatedAt: Date.now()}));
+  };
+  window._fb.getPreForDate = async function(dateStr){
+    var q = FS.query(FS.collection(DB,'checklist_preinicio'), FS.where('date','==',dateStr));
+    var snap = await FS.getDocs(q);
+    return snap.docs.map(function(d){ return d.data(); });
+  };
   window._fb.saveLiveStatus = async function(st){
     await FS.setDoc(FS.doc(DB,'live_status','home'), Object.assign({}, st, {updatedAt: Date.now()}));
   };
@@ -12720,8 +12757,8 @@ window.cerebroGoToChecklist = function(){
 
 /* ══ STATS ══ */
 window.cerebroSwitchMainTab = function(tab){
-  var panels = {sitios:'cerebro-maintab-panel-sitios', reporte:'cerebro-maintab-panel-reporte', fin:'cerebro-maintab-panel-fin'};
-  var btns   = {sitios:'cerebro-maintab-sitios', reporte:'cerebro-maintab-reporte', fin:'cerebro-maintab-fin'};
+  var panels = {sitios:'cerebro-maintab-panel-sitios', pre:'cerebro-maintab-panel-pre', reporte:'cerebro-maintab-panel-reporte', fin:'cerebro-maintab-panel-fin'};
+  var btns   = {sitios:'cerebro-maintab-sitios', pre:'cerebro-maintab-pre', reporte:'cerebro-maintab-reporte', fin:'cerebro-maintab-fin'};
   if(!panels[tab]) tab='sitios';
   Object.keys(panels).forEach(function(k){
     var p=document.getElementById(panels[k]), b=document.getElementById(btns[k]);
@@ -12730,6 +12767,7 @@ window.cerebroSwitchMainTab = function(tab){
     if(b){ b.style.background = on?'rgba(26,63,204,.12)':'var(--s2)'; b.style.borderColor = on?'rgba(26,63,204,.4)':'var(--b1)'; b.style.color = on?'var(--sky)':'var(--t3)'; }
   });
   if(tab==='fin' && typeof window.cklFinLoad==='function'){ try{ window.cklFinLoad(); }catch(e){} }
+  if(tab==='pre' && typeof window.cklPreLoad==='function'){ try{ window.cklPreLoad(); }catch(e){} }
 };
 
 function cerebroRenderStats(){
@@ -13829,6 +13867,149 @@ window.cerebroDownloadTeamsImage = function(zone){
     };
   }
   setTimeout(hook, 1500);
+})();
+
+/* ══════════════════════════════════════════════════════════════════════
+   REPORTE DE PRE-INICIO DE DESCARGA  (estado previo de sistemas)
+   Antes de iniciar descarga: por sitio marca si tiene comunicación, si hay
+   falla y si está listo. 1er reporte Cancún (~5:00-5:30), 2º resto (~6:00-6:30).
+   Guarda en nube en 'checklist_preinicio' por fecha.
+   ══════════════════════════════════════════════════════════════════════ */
+var CKL_PRE_STATUS = [
+  {v:'listo',    l:'✅ Listo (con comunicación)', c:'#059669'},
+  {v:'sincom',   l:'📡 Sin comunicación',         c:'#7f1d1d'},
+  {v:'falla',    l:'⚠️ Con falla',                c:'#dc2626'},
+  {v:'revision', l:'⏳ En revisión',              c:'#d97706'}
+];
+window._cklPreData = {};
+var _preZona = 'todos';
+var _preEsc = function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); };
+function _preRowZona(r){ var sid=(r.siteId||'').split('::')[0]; var s=cerebroAll().filter(function(x){return String(x.id)===String(sid);})[0]; return s?_zoneOf(s):'resto'; }
+
+window.cklPreLoad = async function(){
+  var dateInp = document.getElementById('cklpre-date');
+  if(dateInp && !dateInp.value) dateInp.value = window._todayLocalStr();
+  var uname = localStorage.getItem('bess_uname')||'';
+  var lbl = document.getElementById('cklpre-operator-lbl'); if(lbl) lbl.textContent = 'Operador: '+(uname||'—');
+  window._cklPreData = {};
+  try{ if(window._fb && window._fb.getPreForDate){ var es = await window._fb.getPreForDate(dateInp.value); es.forEach(function(e){ window._cklPreData[e.siteId]=e; }); } }
+  catch(e){ console.warn('[Pre-inicio] error cargando:', e.message); }
+  cklPreRender();
+};
+window.cklPreSetZona = function(z){ _preZona=z; ['todos','cancun','resto'].forEach(function(k){ var b=document.getElementById('cklpre-zf-'+k); if(b){ var on=(k===z); b.style.background=on?'rgba(26,63,204,.12)':'var(--s2)'; b.style.borderColor=on?'rgba(26,63,204,.4)':'var(--b1)'; b.style.color=on?'var(--sky)':'var(--t3)'; } }); cklPreRender(); };
+
+function cklPreRender(){
+  var grid = document.getElementById('cklpre-grid'); if(!grid) return;
+  var rows = (typeof cklAllSiteRows==='function') ? cklAllSiteRows() : [];
+  if(_preZona!=='todos') rows = rows.filter(function(r){ return _preRowZona(r)===_preZona; });
+  var SHORT = {listo:'Listo', sincom:'Sin com.', falla:'Falla', revision:'Revisión'};
+  var ICO   = {listo:'✅', sincom:'📡', falla:'⚠️', revision:'⏳'};
+  if(!rows.length){ grid.innerHTML='<div style="font-family:var(--mono);font-size:10px;color:var(--t3);padding:14px;text-align:center">Sin sitios en esta zona.</div>'; return; }
+  grid.innerHTML = rows.map(function(r){
+    var d = window._cklPreData[r.siteId] || {};
+    var stBtns = CKL_PRE_STATUS.map(function(st){ var sel=d.status===st.v; return '<button class="finr-st'+(sel?' on':'')+'" style="--c:'+st.c+'" title="'+_preEsc(st.l)+'" onclick="cklPreSetStatus(\''+r.siteId+'\',\''+st.v+'\')">'+ICO[st.v]+'<span>'+SHORT[st.v]+'</span></button>'; }).join('');
+    var stCol = d.status ? ((CKL_PRE_STATUS.find(function(s){return s.v===d.status;})||{}).c||'#cbd5e1') : '#cbd5e1';
+    var zn = _preRowZona(r)==='cancun' ? '🌴' : '🏭';
+    return '<div class="finr'+(d.status?' done':'')+'" style="--sc:'+stCol+'">'
+      +'<div class="finr-site"><b>'+zn+' '+_preEsc(r.label)+'</b><span>'+_preEsc(r.grupo!==r.label?r.grupo:(r.ciudad||''))+'</span></div>'
+      +'<div class="finr-sts">'+stBtns+'</div>'
+      +'<div class="finr-xtra"><span style="font-family:var(--mono);font-size:9px;color:var(--t3)">Comunicación y disponibilidad para iniciar descarga</span></div>'
+      +'<input class="finr-cmt" placeholder="Falla / detalle (opcional)…" value="'+_preEsc(d.comment||'')+'" onchange="cklPreSetComment(\''+r.siteId+'\',this.value)">'
+    +'</div>';
+  }).join('');
+}
+async function cklPrePersist(siteId){
+  var d = window._cklPreData[siteId] || {}; var dateInp = document.getElementById('cklpre-date');
+  var entry = { date: dateInp?dateInp.value:window._todayLocalStr(), siteId: siteId, label: siteId.split('::')[1]||siteId, status: d.status||'', comment: d.comment||'', operator: localStorage.getItem('bess_uname')||'' };
+  try{ if(window._fb && window._fb.savePreEntry) await window._fb.savePreEntry(entry); }catch(e){ console.warn('[Pre-inicio] no se pudo guardar:', e.message); }
+}
+window.cklPreSetStatus = async function(id,v){ var d=window._cklPreData[id]=window._cklPreData[id]||{}; d.status=(d.status===v)?'':v; await cklPrePersist(id); cklPreRender(); };
+window.cklPreSetComment = async function(id,v){ var d=window._cklPreData[id]=window._cklPreData[id]||{}; d.comment=v; await cklPrePersist(id); };
+window.cklPreMarkAllOk = async function(){ var rows=(typeof cklAllSiteRows==='function')?cklAllSiteRows():[]; if(_preZona!=='todos') rows=rows.filter(function(r){return _preRowZona(r)===_preZona;}); for(var i=0;i<rows.length;i++){ var id=rows[i].siteId; var d=window._cklPreData[id]=window._cklPreData[id]||{}; if(!d.status){ d.status='listo'; await cklPrePersist(id); } } cklPreRender(); if(typeof showToast==='function') showToast('✅ Marcados como "Listo"'); };
+window.cklPreReset = async function(){ if(!confirm('¿Limpiar las marcas de pre-inicio de este día?'))return; var ids=Object.keys(window._cklPreData); for(var i=0;i<ids.length;i++){ window._cklPreData[ids[i]]={status:'',comment:''}; await cklPrePersist(ids[i]); } cklPreRender(); if(typeof showToast==='function') showToast('Marcas de pre-inicio limpiadas'); };
+
+function cerebroBuildPreReport(zone){
+  var data = window._cklPreData || {};
+  var listos=[], sincom=[], falla=[], revision=[];
+  cerebroAll().filter(function(s){ return _zoneOf(s)===zone && !(window._sitioExcluido && window._sitioExcluido(s)); }).forEach(function(s){
+    var units = (s.bess&&s.bess.length) ? s.bess : [{nombre:s.grupo}];
+    units.forEach(function(b){ var d=data[s.id+'::'+b.nombre]||{}; var nm=b.nombre; var cm=d.comment?(' ('+d.comment+')'):'';
+      if(d.status==='listo') listos.push(nm);
+      else if(d.status==='sincom') sincom.push(nm+cm);
+      else if(d.status==='falla') falla.push(nm+cm);
+      else if(d.status==='revision') revision.push(nm+cm);
+    });
+  });
+  var T=[], H=[];
+  if(listos.length){ T.push('✅ Con comunicación y listos para iniciar:'); T.push('• '+listos.join(', ')+'.'); H.push('<div style="color:#059669;font-weight:800;margin-bottom:6px">✅ Con comunicación y listos para iniciar:</div><div style="margin-left:8px">'+listos.join(', ')+'.</div>'); }
+  else { T.push('✅ Con comunicación y listos para iniciar:'); T.push('• (ninguno marcado todavía)'); H.push('<div style="color:#059669;font-weight:800;margin-bottom:6px">✅ Con comunicación y listos para iniciar:</div><div style="color:#9ca3af;font-style:italic;margin-left:8px">(ninguno marcado todavía)</div>'); }
+  function sec(ico,title,arr,color){ if(!arr.length)return; T.push(''); T.push(ico+' '+title+':'); T.push('• '+arr.join(', ')+'.'); H.push('<div style="color:'+color+';font-weight:800;margin-top:12px">'+ico+' '+title+':</div><div style="margin-left:8px">'+arr.join(', ')+'.</div>'); }
+  sec('📡','Sin comunicación',sincom,'#7f1d1d');
+  sec('⚠️','Con falla',falla,'#dc2626');
+  sec('⏳','En revisión',revision,'#d97706');
+  var ready = listos.length, pend = sincom.length+falla.length+revision.length;
+  var resumen = 'Listos: '+ready+'  ·  Pendientes: '+pend;
+  return {text:T.join('\n'), html:H.join(''), resumen:resumen};
+}
+function _renderPrePanel(zone, title){
+  var r = cerebroBuildPreReport(zone);
+  var dateInp = document.getElementById('cklpre-date'); var dateStr = dateInp?dateInp.value:window._todayLocalStr();
+  var dateLbl = new Date(dateStr+'T12:00:00').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); dateLbl=dateLbl.charAt(0).toUpperCase()+dateLbl.slice(1);
+  document.getElementById('pre-report-text-'+zone).value = title+'\n'+dateLbl+'\n\n'+r.text;
+  document.getElementById('pre-report-date-'+zone).textContent = '🕐 '+dateLbl+'   ·   '+r.resumen;
+  document.getElementById('pre-report-body-'+zone).innerHTML = r.html;
+}
+window.cerebroOpenPreReport = function(){
+  _renderPrePanel('cancun','🌴 Reporte Pre-inicio de Descarga — Cancún');
+  _renderPrePanel('resto','🏭 Reporte Pre-inicio de Descarga — BESS');
+  cerebroSwitchPreTab('cancun');
+  document.getElementById('pre-report-modal').style.display='flex';
+};
+window.cerebroSwitchPreTab = function(tab){
+  var pC=document.getElementById('pre-panel-cancun'), pR=document.getElementById('pre-panel-resto');
+  var bC=document.getElementById('pre-tab-cancun'), bR=document.getElementById('pre-tab-resto');
+  var on=tab==='cancun';
+  if(pC)pC.style.display=on?'block':'none'; if(pR)pR.style.display=on?'none':'block';
+  if(bC){bC.style.background=on?'rgba(180,83,9,.14)':'var(--s2)';bC.style.borderColor=on?'rgba(180,83,9,.4)':'var(--b1)';bC.style.color=on?'#b45309':'var(--t3)';}
+  if(bR){bR.style.background=!on?'rgba(26,63,204,.12)':'var(--s2)';bR.style.borderColor=!on?'rgba(26,63,204,.4)':'var(--b1)';bR.style.color=!on?'var(--sky)':'var(--t3)';}
+};
+window.cerebroClosePreReport = function(){ var m=document.getElementById('pre-report-modal'); if(m) m.style.display='none'; };
+window.cerebroCopyPreText = function(zone){
+  var ta=document.getElementById('pre-report-text-'+zone); ta.select(); var plain=ta.value;
+  var htmlFull='<div style="font-family:Arial,sans-serif">'+document.getElementById('pre-report-body-'+zone).innerHTML+'</div>';
+  function fb(){ try{document.execCommand('copy');}catch(e){} if(typeof showToast==='function') showToast('✅ Copiado — pégalo en Teams'); }
+  try{ if(navigator.clipboard && window.ClipboardItem){ navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob([plain],{type:'text/plain'}),'text/html':new Blob([htmlFull],{type:'text/html'})})]).then(function(){ if(typeof showToast==='function') showToast('✅ Copiado (con formato) — pégalo en Teams'); }).catch(fb); } else { navigator.clipboard.writeText(plain).then(function(){ if(typeof showToast==='function') showToast('✅ Copiado'); }).catch(fb); } }catch(e){ fb(); }
+};
+window.cerebroDownloadPreImage = function(zone){
+  var el=document.getElementById('pre-report-card-'+zone); if(!el||!window.html2canvas) return;
+  window.html2canvas(el,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false}).then(function(c){ var a=document.createElement('a'); a.href=c.toDataURL('image/png'); a.download='Reporte_PreInicio_'+zone+'_'+(window._todayLocalStr?window._todayLocalStr():'')+'.png'; document.body.appendChild(a); a.click(); document.body.removeChild(a); });
+};
+(function _preInject(){
+  if(document.getElementById('pre-report-modal')) return;
+  function cardHtml(zone,color,title){
+    return '<div id="pre-panel-'+zone+'"'+(zone==='resto'?' style="display:none"':'')+'>'
+      +'<div id="pre-report-card-'+zone+'" style="background:#fff;border-radius:12px;padding:20px 22px;border:1px solid #dce8f5;margin-bottom:14px">'
+        +'<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;padding-bottom:12px;border-bottom:3px solid '+color+'">'
+          +'<div><div style="font-family:Arial,sans-serif;font-weight:900;font-size:14px;color:#0a1f5e"><b style="color:'+color+'">sky</b>sense · '+title+'</div><div style="font-family:\'DM Mono\',monospace;font-size:10px;color:#667" id="pre-report-date-'+zone+'">—</div></div>'
+        +'</div>'
+        +'<div id="pre-report-body-'+zone+'" style="font-family:Arial,sans-serif;font-size:12.5px;color:#222;line-height:1.85;white-space:pre-wrap"></div>'
+      +'</div>'
+      +'<textarea id="pre-report-text-'+zone+'" rows="8" style="width:100%;padding:10px 12px;background:var(--s2);border:1px solid var(--b1);border-radius:8px;color:var(--text);font-family:\'DM Mono\',monospace;font-size:11.5px;outline:none;resize:vertical;white-space:pre-wrap"></textarea>'
+      +'<div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end;flex-wrap:wrap"><button onclick="cerebroCopyPreText(\''+zone+'\')" style="padding:9px 16px;border-radius:8px;border:1px solid var(--b1);background:var(--s2);color:var(--text);font-family:var(--mono);font-size:10px;font-weight:700;cursor:pointer">📋 Copiar mensaje</button><button onclick="cerebroDownloadPreImage(\''+zone+'\')" style="padding:9px 16px;border-radius:8px;border:none;background:linear-gradient(135deg,'+color+',#7c3a06);color:#fff;font-family:var(--mono);font-size:10px;font-weight:700;cursor:pointer">⬇ Descargar imagen</button></div>'
+    +'</div>';
+  }
+  var modal=document.createElement('div');
+  modal.id='pre-report-modal';
+  modal.setAttribute('style','display:none;position:fixed;inset:0;z-index:9950;background:rgba(4,8,20,.72);backdrop-filter:blur(5px);align-items:center;justify-content:center;padding:16px');
+  modal.onclick=function(ev){ if(ev.target===modal) window.cerebroClosePreReport(); };
+  modal.innerHTML='<div style="background:var(--s1);border-radius:16px;max-width:660px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.45);padding:22px">'
+    +'<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px"><div style="font-family:var(--disp);font-size:18px;font-weight:900;color:var(--text)">🟡 Reporte Pre-inicio de Descarga</div><button onclick="cerebroClosePreReport()" style="background:none;border:none;font-size:18px;color:var(--t3);cursor:pointer">✕</button></div>'
+    +'<div style="font-family:var(--mono);font-size:9px;color:var(--t3);margin-bottom:14px">1er reporte: Cancún (≈5:00–5:30). 2º reporte: resto de sitios (≈6:00–6:30). Estado de comunicación, fallas y disponibilidad para iniciar descarga.</div>'
+    +'<div style="display:flex;gap:8px;margin-bottom:16px"><button id="pre-tab-cancun" onclick="cerebroSwitchPreTab(\'cancun\')" style="flex:1;padding:9px;border-radius:8px 8px 0 0;border:1px solid rgba(180,83,9,.4);border-bottom:none;background:rgba(180,83,9,.14);color:#b45309;font-family:var(--mono);font-weight:700;font-size:10px;letter-spacing:1px;cursor:pointer">🌴 CANCÚN · 1er reporte</button><button id="pre-tab-resto" onclick="cerebroSwitchPreTab(\'resto\')" style="flex:1;padding:9px;border-radius:8px 8px 0 0;border:1px solid var(--b1);border-bottom:none;background:var(--s2);color:var(--t3);font-family:var(--mono);font-weight:700;font-size:10px;letter-spacing:1px;cursor:pointer">🏭 RESTO · 2º reporte</button></div>'
+    +cardHtml('cancun','#b45309','Reporte Pre-inicio de Descarga — Cancún')
+    +cardHtml('resto','#1a3fcc','Reporte Pre-inicio de Descarga — BESS')
+  +'</div>';
+  if(document.body) document.body.appendChild(modal);
 })();
 
 /* ══════════════════════════════════════════════════════════════════════
