@@ -5505,7 +5505,7 @@ window._todayLocalStr = function(d){
 /* ── Detección de version nueva — independiente del Service Worker ── */
 (function(){
   /* Solo registrar version — sin auto-recarga (causaba loop infinito en móvil) */
-  var APP_VERSION = '1796698337';
+  var APP_VERSION = '1796702437';
   try { localStorage.setItem('bess_app_version', APP_VERSION); } catch(e){}
 
   /* Aviso de "hay una versión nueva" — problema real observado: en una
@@ -11304,6 +11304,7 @@ async function expDoZip(mode){
   <div style="display:flex;gap:8px;margin-bottom:18px">
     <button id="cerebro-maintab-sitios" onclick="cerebroSwitchMainTab('sitios')" style="flex:1;max-width:300px;padding:12px;border-radius:10px 10px 0 0;border:1px solid rgba(26,63,204,.4);border-bottom:none;background:rgba(26,63,204,.12);color:var(--sky);font-family:var(--mono);font-weight:700;font-size:11px;letter-spacing:1px;cursor:pointer">📋 TARJETAS DE SITIOS</button>
     <button id="cerebro-maintab-reporte" onclick="cerebroSwitchMainTab('reporte')" style="flex:1;max-width:300px;padding:12px;border-radius:10px 10px 0 0;border:1px solid var(--b1);border-bottom:none;background:var(--s2);color:var(--t3);font-family:var(--mono);font-weight:700;font-size:11px;letter-spacing:1px;cursor:pointer">🚦 REPORTE INICIO DE SISTEMAS</button>
+    <button id="cerebro-maintab-fin" onclick="cerebroSwitchMainTab('fin')" style="flex:1;max-width:300px;padding:12px;border-radius:10px 10px 0 0;border:1px solid var(--b1);border-bottom:none;background:var(--s2);color:var(--t3);font-family:var(--mono);font-weight:700;font-size:11px;letter-spacing:1px;cursor:pointer">🏁 REPORTE FINALIZACIÓN DE SISTEMAS</button>
   </div>
 
   <div id="cerebro-maintab-panel-sitios">
@@ -11349,6 +11350,28 @@ async function expDoZip(mode){
       <div id="ckl-hdr-resto"></div>
       <div id="ckl-grid-resto" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px"></div>
       <button onclick="cerebroOpenTeamsReport()" style="width:100%;padding:11px;border-radius:8px;border:none;background:linear-gradient(135deg,#1a3fcc,#0f2ea3);color:#fff;font-family:var(--mono);font-weight:700;font-size:11px;letter-spacing:1px;cursor:pointer">📋 Generar reportes de inicio — 1º Cancún + inicio temprano · 2º resto de sitios</button>
+    </div>
+  </div>
+
+  <!-- ═══ PANEL: REPORTE FINALIZACIÓN DE SISTEMAS ═══ -->
+  <div id="cerebro-maintab-panel-fin" style="display:none">
+    <div class="dash-card" style="margin-bottom:20px">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px">
+        <div class="dash-card-title" style="margin:0">🏁 Finalización de sistemas — cierre de descarga</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <input type="date" id="cklfin-date" onchange="cklFinLoad()" style="padding:6px 10px;background:var(--s2);border:1px solid var(--b1);border-radius:6px;color:var(--text);font-family:var(--mono);font-size:10px;outline:none">
+          <span style="font-family:var(--mono);font-size:9px;color:var(--t3)" id="cklfin-operator-lbl">Operador: —</span>
+        </div>
+      </div>
+      <div style="font-family:var(--mono);font-size:9px;color:var(--t3);margin-bottom:12px">
+        Al cerrar la ventana de descarga, marca cómo <b>finalizó</b> cada sitio: si terminó bien, si hubo afectación, si se alarmó, si no operó o si se quedó sin comunicación (y desde qué hora). Indica también si hubo corte de CFE. Luego genera el reporte de finalización para Teams.
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+        <button onclick="cklFinMarkAllOk()" style="padding:7px 12px;border-radius:7px;border:1px solid rgba(5,150,105,.35);background:rgba(5,150,105,.08);color:var(--green);font-family:var(--mono);font-size:10px;font-weight:700;cursor:pointer">✅ Todos terminaron bien</button>
+        <button onclick="cklFinReset()" style="padding:7px 12px;border-radius:7px;border:1px solid var(--b1);background:var(--s2);color:var(--t3);font-family:var(--mono);font-size:10px;font-weight:700;cursor:pointer">↺ Limpiar</button>
+      </div>
+      <div id="cklfin-grid" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px"></div>
+      <button onclick="cerebroOpenFinReport()" style="width:100%;padding:11px;border-radius:8px;border:none;background:linear-gradient(135deg,#0f766e,#065f46);color:#fff;font-family:var(--mono);font-weight:700;font-size:11px;letter-spacing:1px;cursor:pointer">🏁 Generar reporte de finalización de sistemas</button>
     </div>
   </div>
 </div><!-- /page-scroll -->
@@ -12168,6 +12191,15 @@ function _wireCerebroFS(){
     var snap = await FS.getDocs(q);
     return snap.docs.map(function(d){ return d.data(); });
   };
+  window._fb.saveFinEntry = async function(entry){
+    var id = entry.date+'__'+entry.siteId;
+    await FS.setDoc(FS.doc(DB,'checklist_finalizacion', id), Object.assign({}, entry, {updatedAt: Date.now()}));
+  };
+  window._fb.getFinForDate = async function(dateStr){
+    var q = FS.query(FS.collection(DB,'checklist_finalizacion'), FS.where('date','==',dateStr));
+    var snap = await FS.getDocs(q);
+    return snap.docs.map(function(d){ return d.data(); });
+  };
   window._fb.saveLiveStatus = async function(st){
     await FS.setDoc(FS.doc(DB,'live_status','home'), Object.assign({}, st, {updatedAt: Date.now()}));
   };
@@ -12688,17 +12720,16 @@ window.cerebroGoToChecklist = function(){
 
 /* ══ STATS ══ */
 window.cerebroSwitchMainTab = function(tab){
-  var pSitios = document.getElementById('cerebro-maintab-panel-sitios'), pReporte = document.getElementById('cerebro-maintab-panel-reporte');
-  var bSitios = document.getElementById('cerebro-maintab-sitios'), bReporte = document.getElementById('cerebro-maintab-reporte');
-  if(tab==='reporte'){
-    if(pSitios) pSitios.style.display='none'; if(pReporte) pReporte.style.display='block';
-    if(bReporte){bReporte.style.background='rgba(26,63,204,.12)';bReporte.style.borderColor='rgba(26,63,204,.4)';bReporte.style.color='var(--sky)';}
-    if(bSitios){bSitios.style.background='var(--s2)';bSitios.style.borderColor='var(--b1)';bSitios.style.color='var(--t3)';}
-  } else {
-    if(pSitios) pSitios.style.display='block'; if(pReporte) pReporte.style.display='none';
-    if(bSitios){bSitios.style.background='rgba(26,63,204,.12)';bSitios.style.borderColor='rgba(26,63,204,.4)';bSitios.style.color='var(--sky)';}
-    if(bReporte){bReporte.style.background='var(--s2)';bReporte.style.borderColor='var(--b1)';bReporte.style.color='var(--t3)';}
-  }
+  var panels = {sitios:'cerebro-maintab-panel-sitios', reporte:'cerebro-maintab-panel-reporte', fin:'cerebro-maintab-panel-fin'};
+  var btns   = {sitios:'cerebro-maintab-sitios', reporte:'cerebro-maintab-reporte', fin:'cerebro-maintab-fin'};
+  if(!panels[tab]) tab='sitios';
+  Object.keys(panels).forEach(function(k){
+    var p=document.getElementById(panels[k]), b=document.getElementById(btns[k]);
+    var on=(k===tab);
+    if(p) p.style.display = on?'block':'none';
+    if(b){ b.style.background = on?'rgba(26,63,204,.12)':'var(--s2)'; b.style.borderColor = on?'rgba(26,63,204,.4)':'var(--b1)'; b.style.color = on?'var(--sky)':'var(--t3)'; }
+  });
+  if(tab==='fin' && typeof window.cklFinLoad==='function'){ try{ window.cklFinLoad(); }catch(e){} }
 };
 
 function cerebroRenderStats(){
@@ -13798,6 +13829,172 @@ window.cerebroDownloadTeamsImage = function(zone){
     };
   }
   setTimeout(hook, 1500);
+})();
+
+/* ══════════════════════════════════════════════════════════════════════
+   REPORTE DE FINALIZACIÓN DE SISTEMAS  (cierre de descarga)
+   Gemelo del "Reporte de inicio": por sitio marca cómo finalizó
+   (bien / afectación / se alarmó / no operó / sin comunicación + hora /
+   corte CFE) y genera un reporte para Teams. Guarda en la nube en
+   'checklist_finalizacion' por fecha.
+   ══════════════════════════════════════════════════════════════════════ */
+var CKL_FIN_STATUS = [
+  {v:'bien',         l:'✅ Terminó bien',          c:'#059669'},
+  {v:'afectacion',   l:'⚠️ Terminó con afectación', c:'#d97706'},
+  {v:'alarmado',     l:'🚨 Se alarmó',             c:'#dc2626'},
+  {v:'noopero',      l:'⛔ No operó',              c:'#1f2937'},
+  {v:'comunicacion', l:'📡 Sin comunicación',      c:'#7f1d1d'},
+  {v:'otro',         l:'✏️ Otro',                  c:'#6685ac'}
+];
+window._cklFinData = {}; /* siteId -> {status, comment, sinComDesde, corteCFE} */
+var _finEsc = function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); };
+
+window.cklFinLoad = async function(){
+  var dateInp = document.getElementById('cklfin-date');
+  if(dateInp && !dateInp.value) dateInp.value = window._todayLocalStr();
+  var uname = localStorage.getItem('bess_uname')||'';
+  var lbl = document.getElementById('cklfin-operator-lbl');
+  if(lbl) lbl.textContent = 'Operador: '+(uname||'—');
+  window._cklFinData = {};
+  try{
+    if(window._fb && window._fb.getFinForDate){
+      var entries = await window._fb.getFinForDate(dateInp.value);
+      entries.forEach(function(e){ window._cklFinData[e.siteId] = e; });
+    }
+  }catch(e){ console.warn('[Finalización] error cargando:', e.message); }
+  cklFinRender();
+};
+
+function cklFinRender(){
+  var grid = document.getElementById('cklfin-grid'); if(!grid) return;
+  var rows = (typeof cklAllSiteRows==='function') ? cklAllSiteRows() : [];
+  var SHORT = {bien:'Bien', afectacion:'Afectación', alarmado:'Alarmó', noopero:'No operó', comunicacion:'Sin com.', otro:'Otro'};
+  var ICO   = {bien:'✅', afectacion:'⚠️', alarmado:'🚨', noopero:'⛔', comunicacion:'📡', otro:'✏️'};
+  grid.innerHTML = rows.map(function(r){
+    var d = window._cklFinData[r.siteId] || {};
+    var stBtns = CKL_FIN_STATUS.map(function(st){
+      var sel = d.status===st.v;
+      return '<button class="finr-st'+(sel?' on':'')+'" style="--c:'+st.c+'" title="'+_finEsc(st.l)+'" onclick="cklFinSetStatus(\''+r.siteId+'\',\''+st.v+'\')">'+ICO[st.v]+'<span>'+SHORT[st.v]+'</span></button>';
+    }).join('');
+    var stCol = d.status ? ((CKL_FIN_STATUS.find(function(s){return s.v===d.status;})||{}).c||'#cbd5e1') : '#cbd5e1';
+    return '<div class="finr'+(d.status?' done':'')+'" style="--sc:'+stCol+'">'
+      +'<div class="finr-site"><b>'+_finEsc(r.label)+'</b><span>'+_finEsc(r.grupo!==r.label?r.grupo:(r.ciudad||''))+'</span></div>'
+      +'<div class="finr-sts">'+stBtns+'</div>'
+      +'<div class="finr-xtra">'
+        +'<label class="finr-f" title="Hora desde la que se quedó sin comunicación">📡 desde <input type="time" value="'+_finEsc(d.sinComDesde||'')+'" onchange="cklFinSetField(\''+r.siteId+'\',\'sinComDesde\',this.value)"></label>'
+        +'<button class="finr-cfe'+(d.corteCFE?' on':'')+'" onclick="cklFinToggleCFE(\''+r.siteId+'\')" title="¿Hubo corte de CFE en este sitio?">⚡ Corte CFE: '+(d.corteCFE?'Sí':'No')+'</button>'
+      +'</div>'
+      +'<input class="finr-cmt" placeholder="Detalle / afectación…" value="'+_finEsc(d.comment||'')+'" onchange="cklFinSetComment(\''+r.siteId+'\',this.value)">'
+    +'</div>';
+  }).join('');
+}
+
+async function cklFinPersist(siteId){
+  var d = window._cklFinData[siteId] || {};
+  var dateInp = document.getElementById('cklfin-date');
+  var entry = {
+    date: dateInp?dateInp.value:window._todayLocalStr(), siteId: siteId,
+    label: siteId.split('::')[1]||siteId,
+    status: d.status||'', comment: d.comment||'',
+    sinComDesde: d.sinComDesde||'', corteCFE: !!d.corteCFE,
+    operator: localStorage.getItem('bess_uname')||''
+  };
+  try{ if(window._fb && window._fb.saveFinEntry) await window._fb.saveFinEntry(entry); }
+  catch(e){ console.warn('[Finalización] no se pudo guardar:', e.message); }
+}
+window.cklFinSetStatus = async function(id,v){ var d=window._cklFinData[id]=window._cklFinData[id]||{}; d.status=(d.status===v)?'':v; await cklFinPersist(id); cklFinRender(); };
+window.cklFinSetComment = async function(id,v){ var d=window._cklFinData[id]=window._cklFinData[id]||{}; d.comment=v; await cklFinPersist(id); };
+window.cklFinSetField = async function(id,f,v){ var d=window._cklFinData[id]=window._cklFinData[id]||{}; d[f]=v; await cklFinPersist(id); };
+window.cklFinToggleCFE = async function(id){ var d=window._cklFinData[id]=window._cklFinData[id]||{}; d.corteCFE=!d.corteCFE; await cklFinPersist(id); cklFinRender(); };
+window.cklFinMarkAllOk = async function(){ var rows=(typeof cklAllSiteRows==='function')?cklAllSiteRows():[]; for(var i=0;i<rows.length;i++){ var id=rows[i].siteId; var d=window._cklFinData[id]=window._cklFinData[id]||{}; if(!d.status){ d.status='bien'; await cklFinPersist(id); } } cklFinRender(); if(typeof showToast==='function') showToast('✅ Todos marcados como "Terminó bien"'); };
+window.cklFinReset = async function(){ if(!confirm('¿Limpiar las marcas de finalización de este día?'))return; var ids=Object.keys(window._cklFinData); for(var i=0;i<ids.length;i++){ window._cklFinData[ids[i]]={status:'',comment:'',sinComDesde:'',corteCFE:false}; await cklFinPersist(ids[i]); } cklFinRender(); if(typeof showToast==='function') showToast('Marcas de finalización limpiadas'); };
+
+function cerebroBuildFinReport(){
+  var data = window._cklFinData || {};
+  var bien=[], afect=[], alarm=[], noop=[], sincom=[], cfe=[];
+  cerebroAll().filter(function(s){ return !(window._sitioExcluido && window._sitioExcluido(s)); }).forEach(function(s){
+    var units = (s.bess&&s.bess.length) ? s.bess : [{nombre:s.grupo}];
+    units.forEach(function(b){
+      var d = data[s.id+'::'+b.nombre] || {}; var nm=b.nombre; var cm=d.comment?(' ('+d.comment+')'):'';
+      if(d.corteCFE) cfe.push(nm);
+      if(d.status==='bien') bien.push(nm);
+      else if(d.status==='afectacion') afect.push(nm+cm);
+      else if(d.status==='alarmado') alarm.push(nm+cm);
+      else if(d.status==='noopero') noop.push(nm+cm);
+      else if(d.status==='comunicacion') sincom.push(nm+(d.sinComDesde?(' (desde '+d.sinComDesde+')'):'')+cm);
+      else if(d.status==='otro' && d.comment) afect.push(nm+cm);
+    });
+  });
+  var T=[], H=[];
+  function sec(ico,title,arr,color){ if(!arr.length)return; T.push(''); T.push(ico+' '+title+':'); T.push('• '+arr.join(', ')+'.'); H.push('<div style="color:'+color+';font-weight:800;margin-top:12px">'+ico+' '+title+':</div><div style="margin-left:8px">'+arr.join(', ')+'.</div>'); }
+  if(bien.length){ T.push('✅ Terminaron bien:'); T.push('• '+bien.join(', ')+'.'); H.push('<div style="color:#059669;font-weight:800;margin-bottom:6px">✅ Terminaron bien:</div><div style="margin-left:8px">'+bien.join(', ')+'.</div>'); }
+  else { T.push('✅ Terminaron bien:'); T.push('• (ninguno marcado todavía)'); H.push('<div style="color:#059669;font-weight:800;margin-bottom:6px">✅ Terminaron bien:</div><div style="color:#9ca3af;font-style:italic;margin-left:8px">(ninguno marcado todavía)</div>'); }
+  sec('⚠️','Terminaron con afectación',afect,'#d97706');
+  sec('🚨','Se alarmaron',alarm,'#dc2626');
+  sec('⛔','No operaron',noop,'#1f2937');
+  sec('📡','Sin comunicación',sincom,'#7f1d1d');
+  sec('⚡','Corte de CFE',cfe,'#b45309');
+  return {text:T.join('\n'), html:H.join('')};
+}
+window.cerebroOpenFinReport = function(){
+  var r = cerebroBuildFinReport();
+  var dateInp = document.getElementById('cklfin-date'); var dateStr = dateInp?dateInp.value:window._todayLocalStr();
+  var dateLbl = new Date(dateStr+'T12:00:00').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); dateLbl = dateLbl.charAt(0).toUpperCase()+dateLbl.slice(1);
+  document.getElementById('fin-report-text').value = '🏁 Reporte de Finalización de Sistemas BESS\n'+dateLbl+'\n\n'+r.text;
+  document.getElementById('fin-report-date').textContent = '🕐 '+dateLbl;
+  document.getElementById('fin-report-body').innerHTML = r.html;
+  document.getElementById('fin-report-modal').style.display = 'flex';
+};
+window.cerebroCloseFinReport = function(){ var m=document.getElementById('fin-report-modal'); if(m) m.style.display='none'; };
+window.cerebroCopyFinText = function(){
+  var ta=document.getElementById('fin-report-text'); ta.select(); var plain=ta.value;
+  var htmlFull='<div style="font-family:Arial,sans-serif">'+document.getElementById('fin-report-body').innerHTML+'</div>';
+  function fb(){ try{document.execCommand('copy');}catch(e){} if(typeof showToast==='function') showToast('✅ Copiado — pégalo en Teams'); }
+  try{
+    if(navigator.clipboard && window.ClipboardItem){
+      navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob([plain],{type:'text/plain'}),'text/html':new Blob([htmlFull],{type:'text/html'})})]).then(function(){ if(typeof showToast==='function') showToast('✅ Copiado (con formato) — pégalo en Teams'); }).catch(fb);
+    } else { navigator.clipboard.writeText(plain).then(function(){ if(typeof showToast==='function') showToast('✅ Copiado'); }).catch(fb); }
+  }catch(e){ fb(); }
+};
+window.cerebroDownloadFinImage = function(){
+  var el=document.getElementById('fin-report-card'); if(!el||!window.html2canvas) return;
+  window.html2canvas(el,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false}).then(function(c){ var a=document.createElement('a'); a.href=c.toDataURL('image/png'); a.download='Reporte_Finalizacion_'+(window._todayLocalStr?window._todayLocalStr():'')+'.png'; document.body.appendChild(a); a.click(); document.body.removeChild(a); });
+};
+/* Estilos + modal del reporte de finalización (inyectados una sola vez) */
+(function _finInject(){
+  if(document.getElementById('fin-style')) return;
+  var st=document.createElement('style'); st.id='fin-style';
+  st.textContent='.finr{display:grid;grid-template-columns:150px 1fr;grid-template-areas:"site sts" "site xtra" "cmt cmt";gap:6px 12px;align-items:center;padding:9px 12px;border-radius:9px;border:1px solid var(--b1);background:var(--s1);border-left:4px solid var(--sc,#cbd5e1)}'
+    +'.finr.done{background:color-mix(in srgb,var(--sc) 7%, var(--s1))}'
+    +'.finr-site{grid-area:site}.finr-site b{display:block;font-size:12.5px;color:var(--text)}.finr-site span{font-family:var(--mono);font-size:9px;color:var(--t3)}'
+    +'.finr-sts{grid-area:sts;display:flex;gap:5px;flex-wrap:wrap}'
+    +'.finr-st{display:inline-flex;flex-direction:column;align-items:center;gap:1px;min-width:52px;padding:4px 7px;border-radius:7px;border:1.5px solid var(--b1);background:var(--s2);color:var(--t2);font-family:var(--mono);font-size:8px;font-weight:700;cursor:pointer;line-height:1.2}'
+    +'.finr-st span{font-size:8px}.finr-st:hover{border-color:var(--c)}.finr-st.on{background:var(--c);border-color:var(--c);color:#fff}'
+    +'.finr-xtra{grid-area:xtra;display:flex;gap:10px;flex-wrap:wrap;align-items:center}'
+    +'.finr-f{font-family:var(--mono);font-size:9.5px;color:var(--t3);display:inline-flex;align-items:center;gap:5px}'
+    +'.finr-f input[type=time]{padding:3px 6px;border-radius:5px;border:1px solid var(--b1);background:var(--s2);color:var(--text);font-family:var(--mono);font-size:10px}'
+    +'.finr-cfe{padding:4px 10px;border-radius:14px;border:1.5px solid var(--b1);background:var(--s2);color:var(--t2);font-family:var(--mono);font-size:9.5px;font-weight:700;cursor:pointer}'
+    +'.finr-cfe.on{background:rgba(234,108,0,.15);border-color:#ea6c00;color:#b45309}'
+    +'.finr-cmt{grid-area:cmt;width:100%;padding:6px 9px;border-radius:6px;border:1px solid var(--b1);background:var(--s2);color:var(--text);font-family:var(--body);font-size:11px;box-sizing:border-box}'
+    +'@media(max-width:720px){.finr{grid-template-columns:1fr;grid-template-areas:"site" "sts" "xtra" "cmt"}}';
+  document.head.appendChild(st);
+  var modal=document.createElement('div');
+  modal.id='fin-report-modal';
+  modal.setAttribute('style','display:none;position:fixed;inset:0;z-index:9950;background:rgba(4,8,20,.72);backdrop-filter:blur(5px);align-items:center;justify-content:center;padding:16px');
+  modal.onclick=function(ev){ if(ev.target===modal) window.cerebroCloseFinReport(); };
+  modal.innerHTML='<div style="background:var(--s1);border-radius:16px;max-width:660px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.45);padding:22px">'
+    +'<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px"><div style="font-family:var(--disp);font-size:18px;font-weight:900;color:var(--text)">🏁 Reporte de Finalización</div><button onclick="cerebroCloseFinReport()" style="background:none;border:none;font-size:18px;color:var(--t3);cursor:pointer">✕</button></div>'
+    +'<div style="font-family:var(--mono);font-size:9px;color:var(--t3);margin-bottom:14px">Resumen de cómo cerró cada sistema BESS: terminaron bien, con afectación, se alarmaron, no operaron, sin comunicación (con hora) y corte de CFE.</div>'
+    +'<div id="fin-report-card" style="background:#fff;border-radius:12px;padding:20px 22px;border:1px solid #dce8f5;margin-bottom:14px">'
+      +'<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;padding-bottom:12px;border-bottom:3px solid #0f766e">'
+        +'<div><div style="font-family:Arial,sans-serif;font-weight:900;font-size:15px;color:#0a1f5e"><b style="color:#0f766e">sky</b>sense · Finalización de Sistemas BESS</div><div style="font-family:\'DM Mono\',monospace;font-size:10px;color:#667" id="fin-report-date">—</div></div>'
+      +'</div>'
+      +'<div id="fin-report-body" style="font-family:Arial,sans-serif;font-size:12.5px;color:#222;line-height:1.85;white-space:pre-wrap"></div>'
+    +'</div>'
+    +'<textarea id="fin-report-text" rows="8" style="width:100%;padding:10px 12px;background:var(--s2);border:1px solid var(--b1);border-radius:8px;color:var(--text);font-family:\'DM Mono\',monospace;font-size:11.5px;outline:none;resize:vertical;white-space:pre-wrap"></textarea>'
+    +'<div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end;flex-wrap:wrap"><button onclick="cerebroCopyFinText()" style="padding:9px 16px;border-radius:8px;border:1px solid var(--b1);background:var(--s2);color:var(--text);font-family:var(--mono);font-size:10px;font-weight:700;cursor:pointer">📋 Copiar mensaje</button><button onclick="cerebroDownloadFinImage()" style="padding:9px 16px;border-radius:8px;border:none;background:linear-gradient(135deg,#0f766e,#065f46);color:#fff;font-family:var(--mono);font-size:10px;font-weight:700;cursor:pointer">⬇ Descargar imagen</button></div>'
+  +'</div>';
+  if(document.body) document.body.appendChild(modal);
 })();
 
 /* ══ INIT ══ */
