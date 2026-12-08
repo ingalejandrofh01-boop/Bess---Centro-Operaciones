@@ -5505,7 +5505,7 @@ window._todayLocalStr = function(d){
 /* ── Detección de version nueva — independiente del Service Worker ── */
 (function(){
   /* Solo registrar version — sin auto-recarga (causaba loop infinito en móvil) */
-  var APP_VERSION = '1796692756';
+  var APP_VERSION = '1796696504';
   try { localStorage.setItem('bess_app_version', APP_VERSION); } catch(e){}
 
   /* Aviso de "hay una versión nueva" — problema real observado: en una
@@ -45307,6 +45307,8 @@ document.addEventListener('keydown', function(e){
 .cp-card-meta .ip{font-family:var(--mono,monospace);color:#92a6c8;font-weight:600}
 .cp-poster-page{display:flex;flex-direction:column}
 .cp-poster-page .cp-ps-foot{margin-top:auto}
+.cp-poster-wrap{display:flex;flex-direction:column;align-items:center;gap:22px;background:transparent;box-shadow:none;width:auto;margin:0 auto}
+.cp-poster-wrap .cp-ppage{flex:0 0 auto}
 .cp-ps-big{display:grid;margin-top:14px}
 .cp-ps-big .cp-card{display:flex;flex-direction:column;padding:calc(var(--nf)*.42) calc(var(--nf)*.55);border-left-width:6px;border-radius:12px;min-width:0}
 .cp-ps-big .cp-card .nm{font-size:var(--nf);line-height:1.1}
@@ -45461,23 +45463,45 @@ document.addEventListener('keydown', function(e){
         '<div class="vv"><div class="v s"><small>☀ Verano</small><div class="vn">'+val(s.powSummer,k+'|s',optTxt(s,'verano'))+'</div></div><div class="v w"><small>❄ Invierno</small><div class="vn">'+val(s.powWinter,k+'|w',optTxt(s,'invierno'))+'</div></div></div>'+meta+'</div>';}
     var single=st.region!=='Todas',list=single?groups[st.region]:sites();
     var title=single?'Potencias '+st.region:'Potencias por sitio · Verano e Invierno';
-    var body=single?'<div class="cp-ps-big" id="cp-ps-big">'+list.map(card).join('')+'</div>':
-      regs.map(function(g){return '<div class="cp-ps-sec"><div class="cp-ps-sech"><span class="t">'+esc(g)+'</span><span class="c">'+groups[g].length+' sitios</span><span class="ln"></span></div><div class="cp-ps-grid">'+groups[g].map(card).join('')+'</div></div>';}).join('');
-    el.className='cp-sheet cp-poster'+(single?' cp-poster-page':'');
-    el.style.height=single?PAGE_H+'px':'';
-    el.innerHTML=
-      '<div class="cp-sh-head"><img src="'+LOGO+'" alt="Skysense" style="height:52px"><div class="cp-sh-headdiv" style="height:56px"></div>'+
-      '<div class="cp-sh-ttl"><div class="k">Centro BESS · Referencia de operación</div><div class="t" style="font-size:34px" contenteditable="true">'+esc(posterEdits['__t|'+st.region]!=null?posterEdits['__t|'+st.region]:title)+'</div></div>'+
-      '<div class="cp-sh-date"><div class="d" style="font-size:12px;color:#6685ac;font-weight:700">'+(single?list.length+' sitios · ':'')+'Actualizado</div><div class="d">'+now.getDate()+' '+MESL[now.getMonth()]+' '+now.getFullYear()+'</div></div></div>'+
-      '<div class="cp-ps-legend"><span class="pill cp-s-ver">☀ Verano · '+d(r[0])+' – '+d(r[1])+'</span><span class="pill cp-s-inv">❄ Invierno · resto del año</span><span>Valores en kW · fuente: Lista Maestra</span>'+
-      '<span class="cp-ps-now">Temporada vigente hoy: <span class="pill '+(sn==='verano'?'cp-s-ver':'cp-s-inv')+'">'+(sn==='verano'?'☀ Verano':'❄ Invierno')+'</span></span></div>'+
-      body+'<div class="cp-ps-foot"><span>Skysense · Centro BESS'+(single?' · '+esc(st.region):'')+'</span><span>Si un valor no coincide con el sistema, repórtalo y actualiza la Lista Maestra.</span></div>';
-    var t=el.querySelector('.cp-sh-ttl .t');if(t)t.setAttribute('data-p','__t|'+st.region);
-    if(single)fitPoster(el,list.length);
+    var dateHtml='<div class="d">'+now.getDate()+' '+MESL[now.getMonth()]+' '+now.getFullYear()+'</div>';
+    function headHtml(ttlInner,countTxt){
+      return '<div class="cp-sh-head"><img src="'+LOGO+'" alt="Skysense" style="height:52px"><div class="cp-sh-headdiv" style="height:56px"></div>'+
+        '<div class="cp-sh-ttl"><div class="k">Centro BESS · Referencia de operación</div>'+ttlInner+'</div>'+
+        '<div class="cp-sh-date"><div class="d" style="font-size:12px;color:#6685ac;font-weight:700">'+countTxt+'Actualizado</div>'+dateHtml+'</div></div>';
+    }
+    function legendHtml(){
+      return '<div class="cp-ps-legend"><span class="pill cp-s-ver">☀ Verano · '+d(r[0])+' – '+d(r[1])+'</span><span class="pill cp-s-inv">❄ Invierno · resto del año</span><span>Valores en kW · fuente: Lista Maestra</span>'+
+        '<span class="cp-ps-now">Temporada vigente hoy: <span class="pill '+(sn==='verano'?'cp-s-ver':'cp-s-inv')+'">'+(sn==='verano'?'☀ Verano':'❄ Invierno')+'</span></span></div>';
+    }
+    function footHtml(){
+      return '<div class="cp-ps-foot"><span>Skysense · Centro BESS'+(single?' · '+esc(st.region):'')+'</span><span>Si un valor no coincide con el sistema, repórtalo y actualiza la Lista Maestra.</span></div>';
+    }
+    if(single){
+      /* Partir la región en hojas de máx. 20 sitios para que los nombres se vean completos */
+      var MAX=20,chunks=[];for(var ci=0;ci<list.length;ci+=MAX)chunks.push(list.slice(ci,ci+MAX));if(!chunks.length)chunks=[[]];
+      var ttlBase=posterEdits['__t|'+st.region]!=null?posterEdits['__t|'+st.region]:title;
+      el.className='cp-poster-wrap';el.style.height='';
+      el.innerHTML=chunks.map(function(ch,pi){
+        var tag=chunks.length>1?' <span style="font-size:.62em;color:#6685ac;font-weight:700">('+(pi+1)+'/'+chunks.length+')</span>':'';
+        var ttlInner=pi===0
+          ? '<div class="t" style="font-size:34px"><span contenteditable="true" data-p="__t|'+esc(st.region)+'">'+esc(ttlBase)+'</span>'+tag+'</div>'
+          : '<div class="t" style="font-size:34px">'+esc(ttlBase)+tag+'</div>';
+        var countTxt=chunks.length>1?('Hoja '+(pi+1)+' de '+chunks.length+' · '):(list.length+' sitios · ');
+        return '<div class="cp-sheet cp-poster cp-poster-page cp-ppage" style="height:'+PAGE_H+'px">'+
+          headHtml(ttlInner,countTxt)+legendHtml()+
+          '<div class="cp-ps-big">'+ch.map(card).join('')+'</div>'+footHtml()+'</div>';
+      }).join('');
+      [].forEach.call(el.querySelectorAll('.cp-ppage'),function(pg,pi){fitPoster(pg,(chunks[pi]||[]).length);});
+      return;
+    }
+    /* Vista "Todas": secciones por región en una sola hoja larga */
+    var body=regs.map(function(g){return '<div class="cp-ps-sec"><div class="cp-ps-sech"><span class="t">'+esc(g)+'</span><span class="c">'+groups[g].length+' sitios</span><span class="ln"></span></div><div class="cp-ps-grid">'+groups[g].map(card).join('')+'</div></div>';}).join('');
+    el.className='cp-sheet cp-poster';el.style.height='';
+    el.innerHTML=headHtml('<div class="t" style="font-size:34px" contenteditable="true" data-p="__t|'+esc(st.region)+'">'+esc(posterEdits['__t|'+st.region]!=null?posterEdits['__t|'+st.region]:title)+'</div>','')+legendHtml()+body+footHtml();
   }
   /* Elige columnas y tamaño de letra para llenar la hoja con las tarjetas más grandes posibles */
   function fitPoster(el,n){
-    var g=el.querySelector('#cp-ps-big'),foot=el.querySelector('.cp-ps-foot');if(!g||!n)return;
+    var g=el.querySelector('.cp-ps-big'),foot=el.querySelector('.cp-ps-foot');if(!g||!n)return;
     var padB=24,W=g.clientWidth,H=PAGE_H-g.offsetTop-foot.offsetHeight-padB-14,gap=12,best=null;
     for(var c=1;c<=6;c++){var rows=Math.ceil(n/c);var cw=(W-gap*(c-1))/c,ch=(H-gap*(rows-1))/rows;if(ch<70)continue;
       var vf=Math.min(ch*0.30,(cw/2-24)/3.4,96);var score=vf+(cw/ch>3.2?-8:0);
@@ -45499,18 +45523,30 @@ document.addEventListener('keydown', function(e){
   function onPosterInput(ev){var t=ev.target;if(t.dataset&&t.dataset.p&&t.closest('#cp-sheet-poster')){posterEdits[t.dataset.p]=t.textContent.trim();t.classList.toggle('na',t.textContent.trim()==='');}}
 
   /* ══ EXPORTAR ══ */
-  function snap(id){
+  function snapNode(el){
     if(typeof html2canvas==='undefined'){alert('No se pudo cargar el generador de imágenes. Revisa tu conexión y recarga.');return Promise.reject();}
-    var el=document.getElementById(id);if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+    if(!el)return Promise.reject();
+    if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
     el.classList.add('cp-snap');
     return html2canvas(el,{scale:2,backgroundColor:'#ffffff',useCORS:true,windowWidth:el.scrollWidth+80}).then(function(c){el.classList.remove('cp-snap');return c;},function(e){el.classList.remove('cp-snap');throw e;});
   }
+  function snap(id){return snapNode(document.getElementById(id));}
+  /* Hojas a capturar del póster: cada .cp-ppage (región paginada) o el contenedor si no hay */
+  function posterPages(){var cont=document.getElementById('cp-sheet-poster');if(!cont)return [];var pg=cont.querySelectorAll('.cp-ppage');return pg.length?[].slice.call(pg):[cont];}
   window._cpPNG=function(id){
-    snap(id).then(function(c){var a=document.createElement('a');
-      a.download=id==='cp-sheet-poster'?'Poster_Potencias_'+String(st.region).replace(/\s+/g,'_')+'.png':'Checklist_Potencias_'+iso(st.date)+'_'+curSeason()+'.png';
-      a.href=c.toDataURL('image/png');document.body.appendChild(a);a.click();a.remove();}).catch(function(){});
+    if(id==='cp-sheet-poster'){
+      var pages=posterPages(),base='Poster_Potencias_'+String(st.region).replace(/\s+/g,'_'),idx=0;
+      (function nx(){if(idx>=pages.length)return;snapNode(pages[idx]).then(function(c){var a=document.createElement('a');a.download=base+(pages.length>1?'_'+(idx+1):'')+'.png';a.href=c.toDataURL('image/png');document.body.appendChild(a);a.click();a.remove();idx++;setTimeout(nx,450);}).catch(function(){});})();
+      return;
+    }
+    snap(id).then(function(c){var a=document.createElement('a');a.download='Checklist_Potencias_'+iso(st.date)+'_'+curSeason()+'.png';a.href=c.toDataURL('image/png');document.body.appendChild(a);a.click();a.remove();}).catch(function(){});
   };
-  window._cpPrint=function(id){if(false)openPrint;
+  window._cpPrint=function(id){
+    if(id==='cp-sheet-poster'){
+      var pages=posterPages(),urls=[],idx=0;
+      (function nx(){if(idx>=pages.length){if(urls.length)openPrint(urls,false);return;}snapNode(pages[idx]).then(function(c){urls.push(c.toDataURL('image/png'));idx++;setTimeout(nx,60);}).catch(function(){if(urls.length)openPrint(urls,false);});})();
+      return;
+    }
     snap(id).then(function(c){openPrint([c.toDataURL('image/png')],c.width>c.height*1.1);}).catch(function(){});
   };
 
@@ -45518,15 +45554,24 @@ document.addEventListener('keydown', function(e){
     w.document.write('<!doctype html><html><head><title>Imprimir</title><style>@page{size:letter '+(land?'landscape':'portrait')+';margin:6mm}html,body{margin:0}img{width:100%;height:auto;display:block;page-break-after:always;break-after:page}img:last-child{page-break-after:auto;break-after:auto}</style></head><body>'+urls.map(function(u){return '<img src="'+u+'">';}).join('')+'<script>var im=document.images,n=0;for(var i=0;i<im.length;i++){if(im[i].complete)n++;else im[i].onload=function(){if(++n===im.length)setTimeout(print,250)};}if(n===im.length)setTimeout(print,250);<\/script></body></html>');w.document.close();}
   /* Recorre las 4 regiones, genera cada hoja y la descarga o imprime */
   window._cpPosterAll=function(mode){
-    var regs=posterRegions(),prev=st.region,urls=[],i=0;
-    function next(){
-      if(i>=regs.length){st.region=prev;renderPoster();if(mode==='print')openPrint(urls,false);return;}
-      st.region=regs[i];renderPoster();
-      snap('cp-sheet-poster').then(function(c){var u=c.toDataURL('image/png');
-        if(mode==='print')urls.push(u);else{var a=document.createElement('a');a.download='Poster_Potencias_'+regs[i].replace(/\s+/g,'_')+'.png';a.href=u;document.body.appendChild(a);a.click();a.remove();}
-        i++;setTimeout(next,mode==='print'?50:500);}).catch(function(){st.region=prev;renderPoster();});
+    var regs=posterRegions(),prev=st.region,urls=[],ri=0;
+    function doneRegion(){ri++;setTimeout(nextRegion,mode==='print'?50:400);}
+    function nextRegion(){
+      if(ri>=regs.length){st.region=prev;renderPoster();if(mode==='print'&&urls.length)openPrint(urls,false);return;}
+      st.region=regs[ri];renderPoster();
+      setTimeout(function(){
+        var pages=posterPages(),pi=0;
+        (function nx(){
+          if(pi>=pages.length){doneRegion();return;}
+          snapNode(pages[pi]).then(function(c){var u=c.toDataURL('image/png');
+            if(mode==='print')urls.push(u);
+            else{var a=document.createElement('a');a.download='Poster_Potencias_'+regs[ri].replace(/\s+/g,'_')+(pages.length>1?'_'+(pi+1):'')+'.png';a.href=u;document.body.appendChild(a);a.click();a.remove();}
+            pi++;setTimeout(nx,mode==='print'?60:450);
+          }).catch(function(){pi++;setTimeout(nx,60);});
+        })();
+      },80);
     }
-    next();
+    nextRegion();
   };
   window._cpRegion=function(g){st.region=g;renderPoster();};
   /* ══ API ══ */
